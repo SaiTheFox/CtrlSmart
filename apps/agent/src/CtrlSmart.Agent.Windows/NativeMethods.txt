@@ -54,5 +54,6 @@ WM_PAINT
 WM_CLOSE
 WM_DESTROY
 
-// Keeping the display on while streaming
+// Keeping the display on (and waking it) while streaming
 SetThreadExecutionState
+SendInput

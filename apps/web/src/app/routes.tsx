@@ -1,6 +1,7 @@
 import { type RouteObject, redirect } from "react-router";
 import { DeviceListPage } from "../features/devices/DeviceListPage";
 import { EnrollmentPage } from "../features/enrollment/EnrollmentPage";
+import { ViewerPage } from "../features/viewer/ViewerPage";
 import { AppLayout } from "./AppLayout";
 import { PATHS } from "./paths";
 
@@ -15,4 +16,6 @@ export const routes: RouteObject[] = [
       { path: PATHS.enrollment, element: <EnrollmentPage /> },
     ],
   },
+  // Full window, outside the app layout: the screen gets all the space.
+  { path: PATHS.deviceView, element: <ViewerPage /> },
 ];

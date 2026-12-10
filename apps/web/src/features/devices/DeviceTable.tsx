@@ -1,5 +1,8 @@
 import type { DeviceSummary } from "@ctrlsmart/protocol";
+import { Link } from "react-router";
+import { deviceViewPath } from "../../app/paths";
 import { formatRelativeTime } from "../../shared/format/relative-time";
+import buttons from "../../shared/styles/buttons.module.css";
 import page from "../../shared/styles/page.module.css";
 import styles from "./DeviceListPage.module.css";
 
@@ -10,7 +13,7 @@ function releaseVersion(version: string): string {
 
 type DeviceTableProps = { devices: readonly DeviceSummary[]; now: number };
 
-/** One row per device: status, name, OS, agent version and when it was last seen. */
+/** One row per device: status, name, OS, agent version, when it was last seen, and View. */
 export function DeviceTable({ devices, now }: DeviceTableProps) {
   return (
     <table className={page.table}>
@@ -21,6 +24,9 @@ export function DeviceTable({ devices, now }: DeviceTableProps) {
           <th scope="col">Operating system</th>
           <th scope="col">Agent</th>
           <th scope="col">Last seen</th>
+          <th scope="col">
+            <span className={page.visuallyHidden}>Actions</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -42,6 +48,22 @@ export function DeviceTable({ devices, now }: DeviceTableProps) {
                 : device.lastSeenAt === null
                   ? "Never"
                   : formatRelativeTime(device.lastSeenAt, now)}
+            </td>
+            <td>
+              {device.status === "online" ? (
+                <Link to={deviceViewPath(device.id)} className={buttons.primary}>
+                  View
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className={buttons.button}
+                  disabled
+                  title="The device is offline"
+                >
+                  View
+                </button>
+              )}
             </td>
           </tr>
         ))}

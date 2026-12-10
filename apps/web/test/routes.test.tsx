@@ -1,7 +1,7 @@
 import type { DeviceSummary } from "@ctrlsmart/protocol";
 import { createMemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { PATHS } from "../src/app/paths";
+import { deviceViewPath, PATHS } from "../src/app/paths";
 import { routes } from "../src/app/routes";
 import { DEVICES_QUERY_KEY } from "../src/features/devices/use-devices";
 import { renderRoute } from "./render";
@@ -45,6 +45,32 @@ describe("routes", () => {
     expect(html).toContain("FRONT-DESK-01");
     expect(html).toContain("Online");
     expect(html).toContain("Windows 11 Pro");
+  });
+
+  it("links online devices to their viewer and disables View for offline ones", () => {
+    const offline = {
+      ...DEVICE,
+      id: "1b7c6d5e-4f3a-4b2c-9d1e-0f9a8b7c6d5e",
+      status: "offline" as const,
+    };
+    const html = renderRoute(PATHS.devices, (client) =>
+      client.setQueryData(DEVICES_QUERY_KEY, [DEVICE, offline]),
+    );
+
+    expect(html).toContain(`href="${deviceViewPath(DEVICE.id)}"`);
+    expect(html).not.toContain(`href="${deviceViewPath(offline.id)}"`);
+    expect(html).toContain('title="The device is offline"');
+  });
+
+  it("renders the viewer full-window, starting a session", () => {
+    const html = renderRoute(deviceViewPath(DEVICE.id), (client) =>
+      client.setQueryData(["devices", DEVICE.id], DEVICE),
+    );
+
+    expect(html).toContain("FRONT-DESK-01");
+    expect(html).toContain("Starting session");
+    expect(html).toContain("Disconnect");
+    expect(html).not.toContain('aria-label="Main"');
   });
 
   it("points an empty device list to enrollment", () => {

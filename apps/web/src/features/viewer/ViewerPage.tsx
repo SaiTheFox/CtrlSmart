@@ -1,0 +1,82 @@
+import { useRef, useState } from "react";
+import { Link, useParams } from "react-router";
+import { PATHS } from "../../app/paths";
+import buttons from "../../shared/styles/buttons.module.css";
+import { ScreenVideo } from "./ScreenVideo";
+import { StatsOverlay } from "./StatsOverlay";
+import { describeSession } from "./session-messages";
+import { isFinished } from "./session-state";
+import { useConnectionStats } from "./use-connection-stats";
+import { useDevice } from "./use-device";
+import { useRemoteSession } from "./use-remote-session";
+import styles from "./ViewerPage.module.css";
+
+/** `/devices/:deviceId/view`: the full-window live view of one device's screen (brief §9.1). */
+export function ViewerPage() {
+  const { deviceId = "" } = useParams();
+  const device = useDevice(deviceId);
+  const session = useRemoteSession(deviceId);
+  const [showStats, setShowStats] = useState(false);
+  const [actualSize, setActualSize] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const stats = useConnectionStats(session.getStats, showStats && session.state.kind === "live");
+  const { state } = session;
+  const finished = isFinished(state);
+  const display = state.kind === "live" || state.kind === "connecting" ? state.display : null;
+
+  return (
+    <div className={styles.viewer}>
+      <header className={styles.toolbar}>
+        <Link to={PATHS.devices} className={styles.back}>
+          ← Devices
+        </Link>
+        <h1 className={styles.title}>{device.data?.hostname ?? "Device"}</h1>
+        <output className={styles[`state-${state.kind}`]}>{describeSession(state)}</output>
+        <div className={styles.actions}>
+          {finished ? (
+            <button type="button" className={buttons.primary} onClick={session.reconnect}>
+              Reconnect
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={buttons.button}
+                aria-pressed={actualSize}
+                onClick={() => setActualSize((value) => !value)}
+              >
+                {actualSize ? "Fit to window" : "Actual size"}
+              </button>
+              <button
+                type="button"
+                className={buttons.button}
+                aria-pressed={showStats}
+                onClick={() => setShowStats((value) => !value)}
+              >
+                Stats
+              </button>
+              <button
+                type="button"
+                className={buttons.button}
+                onClick={() => void stage.current?.requestFullscreen()}
+              >
+                Fullscreen
+              </button>
+              <button type="button" className={buttons.danger} onClick={session.disconnect}>
+                Disconnect
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+      <div ref={stage} className={actualSize ? styles.stageScroll : styles.stage}>
+        {session.stream !== null && !finished ? (
+          <ScreenVideo stream={session.stream} actualSize={actualSize ? display : null} />
+        ) : (
+          <p className={styles.placeholder}>{describeSession(state)}</p>
+        )}
+        {showStats && !finished && <StatsOverlay stats={stats} />}
+      </div>
+    </div>
+  );
+}

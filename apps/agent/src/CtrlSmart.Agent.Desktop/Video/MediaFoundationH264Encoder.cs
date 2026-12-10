@@ -25,6 +25,7 @@ internal sealed unsafe class MediaFoundationH264Encoder : IVideoEncoder
     private readonly IMFTransform _transform;
     private readonly KeyframeControl? _keyframes;
     private readonly int _frameBytes;
+    private readonly long _frameDurationTicks;
     private readonly int _outputBufferBytes;
     private readonly bool _transformAllocatesOutput;
 
@@ -50,6 +51,7 @@ internal sealed unsafe class MediaFoundationH264Encoder : IVideoEncoder
             _transformAllocatesOutput = (streamInfo.Flags & (int)OutputStreamInfoFlags.OutputStreamProvidesSamples) != 0;
             _outputBufferBytes = Math.Max(streamInfo.Size, size.Width * size.Height);
             _frameBytes = OutputSize.Nv12Bytes(size);
+            _frameDurationTicks = TimeSpan.TicksPerSecond / framesPerSecond;
             _keyframes = KeyframeControl.For(_transform.NativePointer);
             _transform.ProcessMessage(TMessageType.MessageNotifyBeginStreaming, UIntPtr.Zero);
             _transform.ProcessMessage(TMessageType.MessageNotifyStartOfStream, UIntPtr.Zero);
@@ -93,6 +95,9 @@ internal sealed unsafe class MediaFoundationH264Encoder : IVideoEncoder
             buffer.CurrentLength = _frameBytes;
             sample.AddBuffer(buffer);
             sample.SampleTime = timestamp.Ticks;
+            // The encoder refuses samples without a duration (MF_E_NO_SAMPLE_DURATION); the nominal
+            // frame interval is right for rate control even when frames come less often.
+            sample.SampleDuration = _frameDurationTicks;
             _transform.ProcessInput(0, sample, 0);
         }
 
