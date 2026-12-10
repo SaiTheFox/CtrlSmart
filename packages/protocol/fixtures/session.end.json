@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "type": "session.end",
+  "id": "c0d1e2f3-a4b5-4c6d-9e7f-8091a2b3c4d5",
+  "sessionId": "5f1c3a7e-9b2d-4c8e-b6a4-1d3f5e7a9c0b",
+  "payload": { "reason": "viewer_closed" }
+}

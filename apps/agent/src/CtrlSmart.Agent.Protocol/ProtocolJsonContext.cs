@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using CtrlSmart.Agent.Protocol.Api;
 using CtrlSmart.Agent.Protocol.Messages;
 
 namespace CtrlSmart.Agent.Protocol;
@@ -14,4 +15,14 @@ namespace CtrlSmart.Agent.Protocol;
     RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(Envelope))]
 [JsonSerializable(typeof(ErrorPayload))]
+[JsonSerializable(typeof(AgentHelloPayload))]
+[JsonSerializable(typeof(ServerWelcomePayload))]
+[JsonSerializable(typeof(SessionRequestPayload))]
+[JsonSerializable(typeof(SessionAcceptedPayload))]
+[JsonSerializable(typeof(SessionRejectedPayload))]
+[JsonSerializable(typeof(SessionEndPayload))]
+[JsonSerializable(typeof(SdpPayload))]
+[JsonSerializable(typeof(IcePayload))]
+[JsonSerializable(typeof(EnrollRequest))]
+[JsonSerializable(typeof(EnrollResponse))]
 public sealed partial class ProtocolJsonContext : JsonSerializerContext;

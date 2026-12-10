@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "type": "session.request",
+  "id": "4b3a2918-0f7e-4d6c-a5b4-c3d2e1f0a9b8",
+  "sessionId": "5f1c3a7e-9b2d-4c8e-b6a4-1d3f5e7a9c0b",
+  "payload": {
+    "technician": {
+      "email": "tech@example.com",
+      "displayName": "Alex Tech"
+    },
+    "iceServers": [{ "urls": ["stun:stun.cloudflare.com:3478"] }]
+  }
+}

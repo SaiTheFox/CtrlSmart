@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "type": "agent.hello",
+  "id": "6a1f0c2e-3b4d-4e5f-8a6b-7c8d9e0f1a2b",
+  "payload": {
+    "agentVersion": "0.1.0",
+    "hostname": "FRONT-DESK-01",
+    "osName": "Windows 11 Pro",
+    "osVersion": "10.0",
+    "osBuild": "26100.2605"
+  }
+}

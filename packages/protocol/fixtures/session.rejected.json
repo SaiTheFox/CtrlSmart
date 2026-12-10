@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "type": "session.rejected",
+  "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "sessionId": "5f1c3a7e-9b2d-4c8e-b6a4-1d3f5e7a9c0b",
+  "payload": { "reason": "no_interactive_session" }
+}

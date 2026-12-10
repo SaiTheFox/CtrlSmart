@@ -14,6 +14,15 @@ public static class MessageCatalog
         new Dictionary<string, JsonTypeInfo>
         {
             [MessageTypes.Error] = ProtocolJsonContext.Default.ErrorPayload,
+            [MessageTypes.AgentHello] = ProtocolJsonContext.Default.AgentHelloPayload,
+            [MessageTypes.ServerWelcome] = ProtocolJsonContext.Default.ServerWelcomePayload,
+            [MessageTypes.SessionRequest] = ProtocolJsonContext.Default.SessionRequestPayload,
+            [MessageTypes.SessionAccepted] = ProtocolJsonContext.Default.SessionAcceptedPayload,
+            [MessageTypes.SessionRejected] = ProtocolJsonContext.Default.SessionRejectedPayload,
+            [MessageTypes.SessionEnd] = ProtocolJsonContext.Default.SessionEndPayload,
+            [MessageTypes.SignalOffer] = ProtocolJsonContext.Default.SdpPayload,
+            [MessageTypes.SignalAnswer] = ProtocolJsonContext.Default.SdpPayload,
+            [MessageTypes.SignalIce] = ProtocolJsonContext.Default.IcePayload,
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>Every message type this agent understands.</summary>

@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "signal.ice",
+  "id": "a3b4c5d6-e7f8-4091-8a2b-3c4d5e6f7a8b",
+  "sessionId": "5f1c3a7e-9b2d-4c8e-b6a4-1d3f5e7a9c0b",
+  "payload": {
+    "candidate": "candidate:1 1 UDP 2122252543 192.0.2.10 50000 typ host",
+    "sdpMid": "0",
+    "sdpMLineIndex": 0
+  }
+}

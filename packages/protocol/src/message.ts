@@ -1,9 +1,32 @@
 import { z } from "zod";
 import { type Envelope, envelopeSchema } from "./envelope";
+import { agentHelloMessageSchema, serverWelcomeMessageSchema } from "./messages/agent";
 import { errorMessageSchema } from "./messages/error";
+import {
+  sessionAcceptedMessageSchema,
+  sessionEndMessageSchema,
+  sessionRejectedMessageSchema,
+  sessionRequestMessageSchema,
+} from "./messages/session";
+import {
+  signalAnswerMessageSchema,
+  signalIceMessageSchema,
+  signalOfferMessageSchema,
+} from "./messages/signal";
 
 /** Every known message, discriminated on `type`. */
-export const messageSchema = z.discriminatedUnion("type", [errorMessageSchema]);
+export const messageSchema = z.discriminatedUnion("type", [
+  errorMessageSchema,
+  agentHelloMessageSchema,
+  serverWelcomeMessageSchema,
+  sessionRequestMessageSchema,
+  sessionAcceptedMessageSchema,
+  sessionRejectedMessageSchema,
+  sessionEndMessageSchema,
+  signalOfferMessageSchema,
+  signalAnswerMessageSchema,
+  signalIceMessageSchema,
+]);
 
 export type Message = z.infer<typeof messageSchema>;
 

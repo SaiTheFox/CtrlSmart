@@ -32,18 +32,32 @@ Update this document in the same PR as any protocol change.
 
 ## Message catalog
 
-| Type | Direction | Payload | Milestone | Status |
-|---|---|---|---|---|
-| `error` | Any | `code`, `message`, `refId?` (the `id` being replied to) | M2 | **Defined (M0)** |
-| `agent.hello` | Agent → Server | `agentVersion`, `hostname`, `osName`, `osVersion`, `osBuild` | M2 | Planned |
-| `server.welcome` | Server → Agent | `deviceId`, `serverTime`, `heartbeatIntervalSec` | M2 | Planned |
-| `session.request` | Server → Agent | `technician { email, displayName }`, `iceServers[]` | M3 | Planned |
-| `session.accepted` | Agent → Server → Viewer | `display { width, height }` | M3 | Planned |
-| `session.rejected` | Agent/Server → Viewer | `reason`: `no_interactive_session` \| `helper_failed` \| `busy` \| `agent_offline` \| `policy_denied` | M3 | Planned |
-| `signal.offer` | Agent → Server → Viewer | `sdp` | M3 | Planned |
-| `signal.answer` | Viewer → Server → Agent | `sdp` | M3 | Planned |
-| `signal.ice` | Both ways | `candidate`, `sdpMid`, `sdpMLineIndex` (`candidate: null` = end of candidates) | M3 | Planned |
-| `session.end` | Any → others | `reason`: `viewer_closed` \| `agent_closed` \| `timeout` \| `error` \| `revoked` | M3 | Planned |
+| Type | Direction | Payload | Since |
+|---|---|---|---|
+| `error` | Any | `code`, `message`, `refId?` (the `id` being replied to) | M0 |
+| `agent.hello` | Agent → Server | `agentVersion`, `hostname`, `osName`, `osVersion`, `osBuild` | M2 |
+| `server.welcome` | Server → Agent | `deviceId`, `serverTime`, `heartbeatIntervalSec` | M2 |
+| `session.request` | Server → Agent | `technician { email, displayName }`, `iceServers[] { urls[], username?, credential? }` | M3 |
+| `session.accepted` | Agent → Server → Viewer | `display { width, height }` (size of the video sent, after any downscale) | M3 |
+| `session.rejected` | Agent/Server → Viewer | `reason`: `no_interactive_session` \| `helper_failed` \| `busy` \| `agent_offline` \| `policy_denied` | M3 |
+| `signal.offer` | Agent → Server → Viewer | `sdp` (1 B – 64 KiB) | M3 |
+| `signal.answer` | Viewer → Server → Agent | `sdp` (1 B – 64 KiB) | M3 |
+| `signal.ice` | Both ways | `candidate`, `sdpMid`, `sdpMLineIndex`, all present and nullable (`candidate: null` = end of candidates) | M3 |
+| `session.end` | Any → others | `reason`: `viewer_closed` \| `agent_closed` \| `timeout` \| `error` \| `revoked` | M3 |
+
+All `session.*` and `signal.*` messages carry `sessionId`. The agent offers and the viewer answers: the agent is the side with the media track (ADR-0006).
+
+### Relay rules (DeviceHub)
+
+The server relays a message only between the agent and the viewer of the device's **one active session**, only in the direction the catalog lists, and only when its `sessionId` matches that session (and, for a viewer, the session its ticket admitted). Anything else is dropped and logged. `agent.hello` and `error` from the agent are handled by the server, never relayed. Logic: `apps/server/src/core/signaling/relay.ts`.
+
+### Session lifecycle
+
+1. The technician calls `POST /api/devices/:id/sessions`. The server writes a `remote_sessions` row (`requested_at`) and returns a one-time ticket (60 s).
+2. The viewer opens `GET /api/devices/:id/signal?ticket=…` (WebSocket). The DeviceHub admits each ticket once. If another session is active it replies `session.rejected { busy }`; if the agent is not connected, `session.rejected { agent_offline }`. Otherwise it sends `session.request` to the agent.
+3. The agent replies `session.accepted` (helper running) or `session.rejected`. **`started_at` is recorded when `session.accepted` arrives**: the protocol has no "media flowing" message, so acceptance is the start.
+4. Offer, answer and ICE are relayed until WebRTC connects; video then flows peer to peer and never touches the server.
+5. Either side sends `session.end`, or a socket closes. When the viewer's socket closes the server sends `session.end { viewer_closed }` to the agent. When the agent's socket closes it sends `session.end { agent_closed }` to the viewer. `ended_at` and `end_reason` are recorded once; rejections are stored as `rejected:<reason>`.
 
 ### `error` codes
 
@@ -52,6 +66,8 @@ Update this document in the same PR as any protocol change.
 | Code | Meaning |
 |---|---|
 | `invalid_message` | The message failed envelope or payload validation. |
+
+**Heartbeat timing:** the agent sends `ping` every `heartbeatIntervalSec` (30 s, from `server.welcome`). The DeviceHub checks every 2 minutes and disconnects an agent it has not heard from in 90 s, then marks the device offline.
 
 ## Rules
 
@@ -63,6 +79,32 @@ Update this document in the same PR as any protocol change.
 - JSON field names are `camelCase`. Timestamps are integer Unix epoch **milliseconds**. IDs are UUID v4 strings.
 
 `parseMessage()` in `packages/protocol` implements the first three rules: it returns `ok`, `unknown_type` or `invalid` (with the `refId` to use).
+
+## HTTP API
+
+Request and response bodies are schemas in `packages/protocol/src/api/`, so the dashboard, the agent and the server share one definition. Every non-2xx response is `{ "error": { "code", "message" } }`. The server's codes are listed in `apps/server/src/lib/errors.ts`, and clients must handle codes they do not know.
+
+**Dashboard (`app.ctrlsmart.com`, Cloudflare Access JWT required):**
+
+| Method and path | Body → response | Errors |
+|---|---|---|
+| `GET /api/health` | → `{ ok, version }` (no auth) | |
+| `GET /api/devices` | → `{ devices: DeviceSummary[] }` | |
+| `GET /api/devices/:id` | → `{ device: DeviceSummary }` | `device_not_found` |
+| `GET /api/enrollment-tokens` | → `{ tokens: EnrollmentTokenSummary[] }` | |
+| `POST /api/enrollment-tokens` | `{ label, maxUses (1–50), expiresInHours (1–168) }` → 201 `{ token, plaintext }`. The plaintext is returned only here. | `validation_failed` |
+| `DELETE /api/enrollment-tokens/:id` | → 204 (also when already revoked) | `enrollment_token_not_found` |
+| `POST /api/devices/:id/sessions` | → 201 `{ sessionId, ticket, iceServers }` | `device_not_found`, `device_offline` |
+| `GET /api/devices/:id/signal?ticket=` | WebSocket upgrade. The ticket is the authentication, because browsers cannot set headers on WebSockets (ADR-0005). | `upgrade_required`, `ticket_invalid`, `ticket_used` |
+
+**Agent (`agent.ctrlsmart.com`):**
+
+| Method and path | Auth | Body → response | Errors |
+|---|---|---|---|
+| `POST /agent/v1/enroll` | Enrollment token in the body | `agent.hello` payload fields plus `enrollmentToken` → 201 `{ deviceId, deviceSecret }` | `validation_failed`, `enrollment_token_invalid` |
+| `GET /agent/v1/connect` | `Authorization: Bearer <deviceId>.<deviceSecret>` | WebSocket upgrade; the agent sends `agent.hello` first and gets `server.welcome` | `upgrade_required`, `unauthorized` |
+
+Each hostname serves only its own prefix: `/api/*` returns 404 on the agent hostname and `/agent/*` returns 404 on the app hostname (`APP_HOSTNAME`, `AGENT_HOSTNAME`).
 
 ## Adding or changing a message
 
