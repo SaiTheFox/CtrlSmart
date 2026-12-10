@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- SPIKE viewer: answers the agent's offer, shows the stream and measures fps and latency. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>PixelPipeline spike</title>
+<style>
+  body { margin: 0; background: #111; color: #eee; font: 13px monospace; }
+  video { width: 100%; max-height: 80vh; background: #000; }
+  #stats { white-space: pre; padding: 8px; }
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline></video>
+<div id="stats">connecting…</div>
+<script>
+const video = document.getElementById("v");
+const statsEl = document.getElementById("stats");
+const ws = new WebSocket(`ws://${location.host}/ws`);
+const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }] });
+let clockEpochMs = null, agentStats = "", latencies = [], state = "";
+window.spikeResults = { latencies, samples: [] };
+
+pc.ontrack = (e) => { video.srcObject = e.streams[0] ?? new MediaStream([e.track]); };
+pc.onicecandidate = (e) => ws.send(JSON.stringify({ type: "ice", candidate: e.candidate?.candidate ?? null, sdpMid: e.candidate?.sdpMid, sdpMLineIndex: e.candidate?.sdpMLineIndex }));
+pc.onconnectionstatechange = () => { state = pc.connectionState; };
+
+ws.onmessage = async (event) => {
+  const msg = JSON.parse(event.data);
+  if (msg.type === "offer") {
+    await pc.setRemoteDescription({ type: "offer", sdp: msg.sdp });
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    ws.send(JSON.stringify({ type: "answer", sdp: answer.sdp }));
+  } else if (msg.type === "ice") {
+    await pc.addIceCandidate({ candidate: msg.candidate, sdpMid: msg.sdpMid, sdpMLineIndex: msg.sdpMLineIndex });
+  } else if (msg.type === "clock") {
+    clockEpochMs = msg.epochMs;
+  } else if (msg.type === "agentStats") {
+    agentStats = msg.text;
+  }
+};
+
+// Same machine, same wall clock: capture time = agent clock start + RTP timestamp / 90 kHz.
+function onFrame(now, meta) {
+  if (clockEpochMs !== null && meta.rtpTimestamp !== undefined) {
+    const displayEpoch = Date.now() - performance.now() + meta.expectedDisplayTime;
+    const captureEpoch = clockEpochMs + meta.rtpTimestamp / 90;
+    latencies.push(displayEpoch - captureEpoch);
+    if (latencies.length > 300) latencies.shift();
+  }
+  video.requestVideoFrameCallback(onFrame);
+}
+video.requestVideoFrameCallback(onFrame);
+
+let lastFrames = 0, lastBytes = 0, lastTime = performance.now();
+setInterval(async () => {
+  const stats = await pc.getStats();
+  let inbound, pair;
+  stats.forEach((s) => {
+    if (s.type === "inbound-rtp" && s.kind === "video") inbound = s;
+    if (s.type === "candidate-pair" && s.nominated && s.state === "succeeded") pair = s;
+  });
+  const now = performance.now();
+  const dt = (now - lastTime) / 1000;
+  const frames = inbound?.framesDecoded ?? 0, bytes = inbound?.bytesReceived ?? 0;
+  const fps = (frames - lastFrames) / dt, kbps = ((bytes - lastBytes) * 8) / dt / 1000;
+  lastFrames = frames; lastBytes = bytes; lastTime = now;
+  const sorted = [...latencies].sort((a, b) => a - b);
+  const pct = (p) => sorted.length ? sorted[Math.floor((sorted.length - 1) * p)].toFixed(0) : "-";
+  let local = "", remote = "";
+  if (pair) { stats.forEach((s) => { if (s.id === pair.localCandidateId) local = s.candidateType; if (s.id === pair.remoteCandidateId) remote = s.candidateType; }); }
+  const sample = { state, fps: +fps.toFixed(1), kbps: +kbps.toFixed(0), latencyP50: pct(0.5), latencyP95: pct(0.95), decoder: inbound?.decoderImplementation, codec: inbound?.codecId, size: `${inbound?.frameWidth}x${inbound?.frameHeight}`, rttMs: pair ? (pair.currentRoundTripTime * 1000).toFixed(1) : "-", candidates: `${local}/${remote}`, dropped: inbound?.framesDropped, jitterBufferMs: inbound ? (1000 * inbound.jitterBufferDelay / Math.max(inbound.jitterBufferEmittedCount, 1)).toFixed(1) : "-", decodeMs: inbound ? (1000 * inbound.totalDecodeTime / Math.max(inbound.framesDecoded, 1)).toFixed(1) : "-", assemblyMs: inbound?.totalAssemblyTime ? (1000 * inbound.totalAssemblyTime / Math.max(inbound.framesAssembledFromMultiplePackets, 1)).toFixed(1) : "-", visible: document.visibilityState, pli: inbound?.pliCount, agent: agentStats };
+  window.spikeResults.samples.push(sample);
+  statsEl.textContent = JSON.stringify(sample, null, 1);
+}, 1000);
+</script>
+</body>
+</html>
