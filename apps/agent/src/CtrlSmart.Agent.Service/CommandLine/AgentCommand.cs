@@ -8,6 +8,12 @@ internal abstract record AgentCommand
     /// by the current user, instead of ProgramData. Development in a console only.
     /// </summary>
     public string? DevDataDirectory { get; init; }
+
+    /// <summary>
+    /// <c>--helper-path</c> (dev mode only): the desktop helper to launch, when it is not next to
+    /// this executable (as with <c>dotnet run</c>, where each project builds to its own folder).
+    /// </summary>
+    public string? HelperPath { get; init; }
 }
 
 /// <summary>Run the agent: as a Windows service when the SCM started it, otherwise in the console.</summary>

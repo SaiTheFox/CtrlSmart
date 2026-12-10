@@ -26,7 +26,7 @@ if (runningAsService && command.DevDataDirectory is not null)
     return 1;
 }
 
-var environment = AgentEnvironment.For(command.DevDataDirectory);
+var environment = AgentEnvironment.For(command);
 
 if (command is EnrollCommand enroll)
 {

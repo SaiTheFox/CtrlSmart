@@ -25,6 +25,9 @@
         "dependencies": {
           "Serilog": "4.4.2"
         }
+      },
+      "ctrlsmart.agent.protocol": {
+        "type": "Project"
       }
     },
     "net10.0-windows7.0/win-x64": {}

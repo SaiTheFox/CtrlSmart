@@ -2,6 +2,7 @@ using CtrlSmart.Agent.Core.Configuration;
 using CtrlSmart.Agent.Core.Credentials;
 using CtrlSmart.Agent.Service.Connection;
 using CtrlSmart.Agent.Service.Handlers;
+using CtrlSmart.Agent.Service.Sessions;
 using CtrlSmart.Agent.Windows.Credentials;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -42,7 +43,13 @@ internal static class ServiceHost
         services.AddSingleton<IServerChannel>(provider => provider.GetRequiredService<ServerChannel>());
         services.AddSingleton<MessageDispatcher>();
         services.AddSingleton<IMessageHandler, ErrorMessageHandler>();
+        services.AddSingleton<IHelperLauncher, WindowsHelperLauncher>();
+        services.AddSingleton<SessionCoordinator>();
+        services.AddSingleton<IMessageHandler>(provider => provider.GetRequiredService<SessionCoordinator>());
         services.AddHostedService<AgentLifetimeService>();
+        // Before the connection service: hosted services start in order, so the coordinator is
+        // listening for disconnects before the first connection exists.
+        services.AddHostedService(provider => provider.GetRequiredService<SessionCoordinator>());
         services.AddHostedService<ServerConnectionService>();
     }
 }

@@ -9,7 +9,7 @@ internal static class AgentCommandLineParser
     /// <summary>Shown with every usage error.</summary>
     public const string Usage = """
         Usage:
-          CtrlSmart.Agent.Service [--dev-data-dir <dir>]
+          CtrlSmart.Agent.Service [--dev-data-dir <dir> [--helper-path <exe>]]
           CtrlSmart.Agent.Service enroll --server-url <url> --token <token> [--force] [--dev-data-dir <dir>]
         """;
 
@@ -30,7 +30,7 @@ internal static class AgentCommandLineParser
                 continue;
             }
 
-            if (name is not ("--dev-data-dir" or "--server-url" or "--token") || index + 1 >= args.Count)
+            if (name is not ("--dev-data-dir" or "--helper-path" or "--server-url" or "--token") || index + 1 >= args.Count)
             {
                 return new UsageError($"Unexpected or incomplete argument '{name}'.");
             }
@@ -42,13 +42,26 @@ internal static class AgentCommandLineParser
         return isEnroll ? ParseEnroll(options, devDataDirectory) : ParseRun(options, devDataDirectory);
     }
 
-    private static AgentCommand ParseRun(Dictionary<string, string?> options, string? devDataDirectory) =>
-        options.Keys.Any(name => name != "--dev-data-dir")
-            ? new UsageError("--server-url, --token and --force are only valid with 'enroll'.")
-            : new RunCommand { DevDataDirectory = devDataDirectory };
+    private static AgentCommand ParseRun(Dictionary<string, string?> options, string? devDataDirectory)
+    {
+        if (options.Keys.Any(name => name is not ("--dev-data-dir" or "--helper-path")))
+        {
+            return new UsageError("--server-url, --token and --force are only valid with 'enroll'.");
+        }
+
+        var helperPath = options.GetValueOrDefault("--helper-path");
+        return helperPath is not null && devDataDirectory is null
+            ? new UsageError("--helper-path is only valid with --dev-data-dir.")
+            : new RunCommand { DevDataDirectory = devDataDirectory, HelperPath = helperPath };
+    }
 
     private static AgentCommand ParseEnroll(Dictionary<string, string?> options, string? devDataDirectory)
     {
+        if (options.ContainsKey("--helper-path"))
+        {
+            return new UsageError("--helper-path is not valid with 'enroll'.");
+        }
+
         if (!Uri.TryCreate(options.GetValueOrDefault("--server-url"), UriKind.Absolute, out var serverUrl))
         {
             return new UsageError("enroll needs --server-url with an absolute URL.");

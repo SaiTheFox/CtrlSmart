@@ -66,7 +66,7 @@ public static class ProtectedFiles
     {
         // Protected: drop whatever the parent would have passed down.
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        foreach (var principal in Principals(policy))
+        foreach (var principal in AccessPolicyPrincipals.For(policy))
         {
             security.AddAccessRule(new FileSystemAccessRule(
                 principal,
@@ -77,28 +77,9 @@ public static class ProtectedFiles
         }
     }
 
-    private static IEnumerable<IdentityReference> Principals(FileAccessPolicy policy)
-    {
-        var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, domainSid: null);
-        return policy switch
-        {
-            FileAccessPolicy.SystemOnly => [system],
-            FileAccessPolicy.SystemAndAdministrators =>
-                [system, new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, domainSid: null)],
-            FileAccessPolicy.CurrentUserOnly => [CurrentUser()],
-            _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, "Unknown file access policy."),
-        };
-    }
-
     /// <summary>Administrators own the installed agent's directory; the developer owns a dev one.</summary>
     private static SecurityIdentifier Owner(FileAccessPolicy policy) =>
         policy == FileAccessPolicy.CurrentUserOnly
-            ? CurrentUser()
-            : new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, domainSid: null);
-
-    private static SecurityIdentifier CurrentUser()
-    {
-        using var identity = WindowsIdentity.GetCurrent();
-        return identity.User ?? throw new InvalidOperationException("The current Windows identity has no user SID.");
-    }
+            ? AccessPolicyPrincipals.CurrentUser()
+            : AccessPolicyPrincipals.Administrators;
 }

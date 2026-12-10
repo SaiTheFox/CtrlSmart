@@ -1,3 +1,5 @@
+using System.Net.WebSockets;
+
 namespace CtrlSmart.Agent.Service.Connection;
 
 /// <summary>
@@ -6,8 +8,11 @@ namespace CtrlSmart.Agent.Service.Connection;
 /// </summary>
 internal interface IServerChannel
 {
-    /// <summary>Sends <paramref name="frame"/>. Returns false when no connection is up.</summary>
+    /// <summary>Sends <paramref name="frame"/>. Returns false when no connection is up or it drops mid-send.</summary>
     Task<bool> TrySendAsync(string frame, CancellationToken cancellationToken);
+
+    /// <summary>Raised after the connection drops, so per-connection work (sessions) can stop.</summary>
+    event EventHandler? Disconnected;
 }
 
 /// <summary>The <see cref="IServerChannel"/> the connection service attaches each live socket to.</summary>
@@ -15,7 +20,7 @@ internal sealed class ServerChannel : IServerChannel
 {
     private AgentSocket? _current;
 
-    /// <summary>Raised after the connection drops, so per-connection work (sessions) can stop.</summary>
+    /// <inheritdoc />
     public event EventHandler? Disconnected;
 
     /// <inheritdoc />
@@ -27,8 +32,17 @@ internal sealed class ServerChannel : IServerChannel
             return false;
         }
 
-        await socket.SendTextAsync(frame, cancellationToken).ConfigureAwait(false);
-        return true;
+        try
+        {
+            await socket.SendTextAsync(frame, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception exception) when (exception is WebSocketException or ObjectDisposedException)
+        {
+            // The connection died under us; the receive loop reconnects, and callers treat this
+            // like any other moment without a connection.
+            return false;
+        }
     }
 
     /// <summary>Makes <paramref name="socket"/> the current connection.</summary>

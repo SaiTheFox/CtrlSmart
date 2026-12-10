@@ -132,10 +132,14 @@
       "ctrlsmart.agent.core": {
         "type": "Project",
         "dependencies": {
+          "CtrlSmart.Agent.Protocol": "[0.1.0, )",
           "Serilog": "[4.4.2, )",
           "Serilog.Sinks.Console": "[6.1.2, )",
           "Serilog.Sinks.File": "[8.0.0, )"
         }
+      },
+      "ctrlsmart.agent.protocol": {
+        "type": "Project"
       },
       "ctrlsmart.agent.windows": {
         "type": "Project",

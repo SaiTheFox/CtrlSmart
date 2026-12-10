@@ -1,6 +1,6 @@
 namespace CtrlSmart.Agent.Windows.Files;
 
-/// <summary>Who may open a file or directory the agent creates (brief §8.7).</summary>
+/// <summary>Who may open a file, directory or named pipe the agent creates (brief §8.4, §8.7).</summary>
 public enum FileAccessPolicy
 {
     /// <summary>LocalSystem only. For the device credentials.</summary>

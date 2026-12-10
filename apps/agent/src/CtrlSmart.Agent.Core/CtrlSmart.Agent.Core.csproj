@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Shared agent foundations: paths, version, logging setup.</Description>
+    <Description>Shared agent foundations: paths, version, logging, configuration, credentials model, IPC framing.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CtrlSmart.Agent.Protocol\CtrlSmart.Agent.Protocol.csproj" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Serilog" />
