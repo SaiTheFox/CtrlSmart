@@ -8,12 +8,16 @@ namespace CtrlSmart.Agent.Desktop.Video;
 internal sealed class FramePacer(int maxFramesPerSecond)
 {
     private readonly TimeSpan _interval = TimeSpan.FromSeconds(1.0 / maxFramesPerSecond);
-    private TimeSpan? _lastSent;
+    private TimeSpan? _nextDue;
 
     /// <summary>How long until a frame may be sent; zero when one may be sent now.</summary>
     public TimeSpan TimeUntilDue(TimeSpan now) =>
-        _lastSent is { } last && now - last < _interval ? _interval - (now - last) : TimeSpan.Zero;
+        _nextDue is { } due && now < due ? due - now : TimeSpan.Zero;
 
     /// <summary>Records that a frame was sent at <paramref name="now"/>.</summary>
-    public void MarkSent(TimeSpan now) => _lastSent = now;
+    public void MarkSent(TimeSpan now) =>
+        // Waits overshoot by up to a timer tick (~15 ms); counting the next slot from the
+        // schedule rather than from the late send keeps the rate at the cap. A send more than a
+        // whole interval late (the screen was still) restarts the schedule, so no burst follows.
+        _nextDue = _nextDue is { } due && now - due < _interval ? due + _interval : now + _interval;
 }
