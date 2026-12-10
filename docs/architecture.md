@@ -100,15 +100,16 @@ DNS for `ctrlsmart.com` is already hosted on Cloudflare, so the Worker custom do
 | Piece | State | Since |
 |---|---|---|
 | Monorepo, tooling, CI | In place | M0 |
-| `packages/protocol`: envelope, `error`, fixtures | In place | M0 |
-| Worker: Hono app, `GET /api/health`, uniform error shape, structured logger with secret redaction | In place | M0 |
-| D1 schema (`0001_initial.sql`) | Migration written and tested in workerd; no repositories yet | M0 |
-| DeviceHub Durable Object | Declared and bound (SQLite-backed); no behaviour yet | M0 |
-| Dashboard: layout shell and placeholder `/devices` | In place | M0 |
-| Agent: solution layout, Service host (console + Windows service), rolling JSON logs, C# protocol records | In place | M0 |
-| Enrollment, presence, device list | Not started | M2 |
-| Screen viewing | Not started | M1 (spike), M3 |
+| `packages/protocol`: envelope, all M2/M3 messages and HTTP contracts, fixtures | In place | M0, M2 |
+| Worker: Hono app, uniform errors, redacting logger, Access JWT verification, host split, enrollment and session APIs | In place | M0, M2 |
+| D1: devices, enrollment tokens, remote sessions, audit events | In place | M0, M2 |
+| DeviceHub: agent socket with hibernation, presence and heartbeat alarm, single-use viewer tickets, one session per device, signaling relay | In place | M2, M3 |
+| Dashboard: device list, enrollment tokens, live viewer with stats | In place | M2, M3 |
+| Agent service: enrollment, protected credentials, server connection with backoff, helper launch and supervision | In place | M2, M3 |
+| Desktop helper: DXGI capture, GPU NV12 conversion and scaling, Media Foundation H.264, SIPSorcery peer, session indicator | In place | M3 |
+| Deployed to `app.`/`agent.ctrlsmart.com` | Not yet: see `docs/runbooks/deploy.md` | |
+| Screen viewing measured on a 4-core endpoint (ADR-0006) | Not yet | |
 
 ## Open questions
 
-1. **Static assets on `agent.ctrlsmart.com`.** `wrangler.jsonc` sends only `/api/*` and `/agent/*` to the Worker first; every other path is served from the asset store without running the Worker (free, and outside the 100k requests/day budget). Because both hostnames route to the same Worker, `agent.ctrlsmart.com/` would also serve the dashboard's static files. They hold no secrets, and the host check planned for M2 will refuse `/api/*` on that host, but it contradicts "all other paths return 404" in brief §7.1. Options for M2: accept it (and amend §7.1), route every request through the Worker (costs a request per asset), or serve `agent.` from a separate minimal Worker. Needs a decision before M2.
+1. **Static assets on `agent.ctrlsmart.com`.** `wrangler.jsonc` sends only `/api/*` and `/agent/*` to the Worker first; every other path is served from the asset store without running the Worker (free, and outside the 100k requests/day budget). Because both hostnames route to the same Worker, `agent.ctrlsmart.com/` would also serve the dashboard's static files. They hold no secrets, and the host check refuses `/api/*` on that host, but it contradicts "all other paths return 404" in brief §7.1. Options: accept it (and amend §7.1), route every request through the Worker (costs a request per asset), or serve `agent.` from a separate minimal Worker. Still open after M3; it does not block anything. The owner decides.

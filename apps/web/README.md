@@ -6,7 +6,7 @@ The technician dashboard: a Vite + React + TypeScript single-page app. In produc
 
 | Command | What |
 |---|---|
-| `pnpm dev` | Vite with hot reload on <http://localhost:5173>; `/api` is proxied to the Worker on :8787 (run the root `pnpm dev` too) |
+| `pnpm dev` | Vite with hot reload on <http://localhost:5173>; `/api` (including the viewer's signaling WebSocket) is proxied to the Worker on :8787 (run the root `pnpm dev` too) |
 | `pnpm build` | Production build into `dist/` |
 | `pnpm test` | Vitest |
 | `pnpm typecheck` | `tsc --noEmit` |
@@ -20,6 +20,9 @@ src/
   features/<feature>/   One folder per feature. Features never import each other's internals.
     devices/            Device list (refreshes every 15 s)
     enrollment/         Create, list and revoke enrollment tokens
+    viewer/             Live screen (/devices/:id/view): one session state machine the page renders from,
+                        signaling-client (WebSocket only), peer-connection (RTCPeerConnection only),
+                        wired by use-remote-session; stats overlay from getStats()
   shared/
     api/                apiRequest (validates every response against packages/protocol), ApiError, query client
     format/             Display formatting (relative time)

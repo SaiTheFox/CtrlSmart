@@ -27,6 +27,14 @@ dotnet run --project src/CtrlSmart.Agent.Service -- enroll --server-url http://l
 dotnet run --project src/CtrlSmart.Agent.Service -- --dev-data-dir .\.dev-agent
 ```
 
+To view the screen as well, build once so the helper exists, and tell the service where it is (installed, it sits next to the service):
+
+```powershell
+dotnet build; dotnet run --project src/CtrlSmart.Agent.Service -- --dev-data-dir .\.dev-agent --helper-path src\CtrlSmart.Agent.Desktop\bin\Debug\net10.0-windows\CtrlSmart.Agent.Desktop.exe
+```
+
+In this mode the helper runs as you, in your own session, and its pipe admits only you (ADR-0008). Then press **View** on the device in the dashboard.
+
 Install as a real service with `scripts/install-dev.ps1`: see [docs/runbooks/agent-dev-install.md](../../docs/runbooks/agent-dev-install.md). Use a test machine: Defender/SmartScreen flag unsigned remote-access binaries.
 
 ## Projects
@@ -34,13 +42,13 @@ Install as a real service with `scripts/install-dev.ps1`: see [docs/runbooks/age
 | Project | Responsibility | May reference |
 |---|---|---|
 | `CtrlSmart.Agent.Protocol` | Message records + System.Text.Json source-gen context, mirroring `packages/protocol` | nothing else |
-| `CtrlSmart.Agent.Core` | Data paths, version, logging setup, `agent.json` loading and validation, the credentials model; IPC contracts (M3) | Protocol |
-| `CtrlSmart.Agent.Windows` | Protected files (explicit access lists), the DPAPI credential store; CsWin32 wrappers for sessions, tokens and process launch (M3) | Core |
-| `CtrlSmart.Agent.Service` | The Windows service host and the `enroll` command: enrollment, server connection (reconnect, heartbeat), message dispatch | Core, Windows, Protocol |
-| `CtrlSmart.Agent.Desktop` | The per-session helper (no behaviour until M3) | Core, Windows, Protocol |
+| `CtrlSmart.Agent.Core` | Data paths, version, logging setup, `agent.json` loading and validation, the credentials model; the service ⇄ helper pipe framing, `ipc.ready` and the helper command line | Protocol |
+| `CtrlSmart.Agent.Windows` | Protected files (explicit access lists), the DPAPI credential store; CsWin32 wrappers for the console session, launching into a kill-on-close job, the helper pipe, the session indicator window and display wake | Core |
+| `CtrlSmart.Agent.Service` | The Windows service host and the `enroll` command: enrollment, server connection (reconnect, heartbeat), message dispatch, and per-session helper launch and supervision (`Sessions/`) | Core, Windows, Protocol |
+| `CtrlSmart.Agent.Desktop` | The per-session helper: capture (`Capture/`), NV12 conversion and H.264 encoding (`Video/`), the WebRTC peer (`Transport/`), the frame loop (`Streaming/`), the pipe client (`Ipc/`) and the session flow (`Session/`) | Core, Windows, Protocol |
 | `tests/*` | xUnit tests. `Protocol.Tests` reads `packages/protocol/fixtures/*.json` | the project under test |
 
-`spikes/` (M1) holds throwaway experiments that `src/` never references. `scripts/` holds the dev install scripts. Publishing writes to `artifacts/` (gitignored).
+`scripts/` holds the dev install scripts. The M1 spike was deleted after M3; it is in the history at commit 045d3c3. Publishing writes to `artifacts/` (gitignored).
 
 ## Files on the endpoint
 
@@ -49,7 +57,7 @@ Install as a real service with `scripts/install-dev.ps1`: see [docs/runbooks/age
 | Binaries | `C:\Program Files\CtrlSmart\Agent\` |
 | Config | `C:\ProgramData\CtrlSmart\agent.json`: `serverUrl`, optional `logLevel`. SYSTEM + Administrators. |
 | Device credentials | `C:\ProgramData\CtrlSmart\credentials.bin`: SYSTEM-only access list + DPAPI LocalMachine (ADR-0007) |
-| Logs | `C:\ProgramData\CtrlSmart\logs\service-yyyyMMdd.log` (JSON lines, daily, 7 days kept, 10 MB cap per file) |
+| Logs | `C:\ProgramData\CtrlSmart\logs\`: `service-yyyyMMdd.log`, and `desktop-yyyyMMdd.log` from the helper (JSON lines, daily, 7 days kept, 10 MB cap per file). The helper logs every 10 s how many images changed and the fps and bitrate it sent. |
 
 ## Known limitations of the first objective
 
@@ -58,3 +66,7 @@ Install as a real service with `scripts/install-dev.ps1`: see [docs/runbooks/age
 - Requires a signed-in user. No login screen, no UAC prompts.
 - View only. No input.
 - STUN only. Fails behind symmetric NAT or strict firewalls until TURN arrives in M5.
+- The remote mouse pointer is not drawn: Desktop Duplication frames do not include it (ADR-0006).
+- A locked workstation, the sign-in screen and UAC prompts are not shown (secure desktop, M5).
+- Displays larger than 1920×1080 are scaled down to fit it.
+- Windows "N" editions need the Media Feature Pack (Media Foundation), or sessions fail with `helper_failed`.

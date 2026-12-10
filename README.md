@@ -4,7 +4,7 @@ A lightweight RMM (Remote Monitoring & Management) platform. It is built to run 
 
 **First objective:** a technician signs in to the dashboard, sees the devices running the CtrlSmart agent with their online/offline status, clicks **View** and sees that device's screen live in the browser. Video goes peer-to-peer over WebRTC; the server never carries pixels.
 
-**Status:** Milestone **M0** (scaffold and tooling) complete. Next: **M1**, a throwaway spike proving screen capture → WebRTC → browser. See §12 of the brief for the plan.
+**Status:** Milestones **M0–M3** are built and tested locally: enrollment, the device list with live presence, and live screen viewing (view only). Not yet deployed ([deploy runbook](docs/runbooks/deploy.md)). Next: **M4**, remote input. See §12 of the brief for the plan.
 
 ## Quick start
 
@@ -12,6 +12,10 @@ Prerequisites: Node 24, pnpm 12, .NET 10 SDK. Details in [docs/runbooks/local-de
 
 ```powershell
 pnpm install
+```
+
+```powershell
+Copy-Item apps/server/.dev.vars.example apps/server/.dev.vars; pnpm --filter server db:migrate:local
 ```
 
 ```powershell
@@ -46,5 +50,5 @@ cd apps/agent; dotnet build -warnaserror; dotnet test
 - [Project brief](docs/project-brief.md): scope, architecture, standards and milestones. The source of truth.
 - [Architecture](docs/architecture.md), [Protocol](docs/protocol.md), [Security](docs/security.md)
 - [Decisions (ADRs)](docs/decisions)
-- [Local development](docs/runbooks/local-dev.md)
+- Runbooks: [local development](docs/runbooks/local-dev.md), [install an agent](docs/runbooks/agent-dev-install.md), [deploy](docs/runbooks/deploy.md)
 - [CLAUDE.md](CLAUDE.md): rules for AI coding sessions.

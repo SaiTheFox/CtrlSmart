@@ -34,6 +34,10 @@ Re-running the script upgrades the binaries and keeps the enrollment. Add `-Forc
 | Logs | `C:\ProgramData\CtrlSmart\logs\service-yyyyMMdd.log` (JSON lines; admin only) |
 | Offline on stop | `Stop-Service CtrlSmartAgent`: the device shows offline within ~10 s |
 | Reconnect | `Start-Service CtrlSmartAgent`, or redeploy the Worker: it reconnects with backoff |
+| Viewing | With a user signed in on the machine (not locked), press **View** on the device. The screen appears within a few seconds, and the machine shows "*you* is viewing this screen" at the top until you disconnect. Turn on **Stats** to see fps, bitrate, round trip and whether the path is direct or relayed. |
+| Helper log | `C:\ProgramData\CtrlSmart\logs\desktop-yyyyMMdd.log`, one entry every 10 s while a session runs |
+
+If **View** fails with "No one is signed in", sign in on the machine (sessions need a signed-in console user). If it fails with "The agent could not start screen capture", read the helper log, then the service log.
 
 If the log says `re-enrollment required`, the server rejected the device credentials (revoked device, or a database that no longer knows it). Re-run the install script with a new token and `-Force`.
 
@@ -57,4 +61,4 @@ dotnet run --project src/CtrlSmart.Agent.Service -- enroll --server-url http://l
 dotnet run --project src/CtrlSmart.Agent.Service -- --dev-data-dir .\.dev-agent
 ```
 
-`--dev-data-dir` keeps everything in that folder, readable only by you, and is refused when running as a service. Ctrl+C stops the agent and the device goes offline.
+`--dev-data-dir` keeps everything in that folder, readable only by you, and is refused when running as a service. Ctrl+C stops the agent and the device goes offline. To view the screen in this mode, add `--helper-path` (see `apps/agent/README.md`).

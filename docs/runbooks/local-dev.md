@@ -1,6 +1,6 @@
 # Runbook: local development
 
-What works today (M0): the Worker with `/api/health`, the placeholder dashboard, all tests, and the agent service in console mode. Steps for enrollment and running the agent on a VM arrive with M2 (`docs/runbooks/agent-dev-install.md`).
+Everything up to M3 runs on one Windows machine: the Worker and dashboard (signed in as a local developer), enrollment, the agent in console mode, and live viewing of this machine's own screen. Installing the agent as a service on other machines: [agent-dev-install.md](agent-dev-install.md). Deploying: [deploy.md](deploy.md).
 
 ## 1. Prerequisites
 
@@ -44,20 +44,30 @@ pnpm refuses to run dependency install scripts that are not allow-listed in `pnp
 
 ## 3. Run the Worker and dashboard
 
+Once: copy the local settings (dev sign-in, no host split, a local ticket secret) and create the local database. Run the migration command again whenever a migration is added.
+
+```powershell
+Copy-Item apps/server/.dev.vars.example apps/server/.dev.vars
+```
+
+```powershell
+pnpm --filter server db:migrate:local
+```
+
+Then:
+
 ```powershell
 pnpm dev
 ```
 
 This builds `apps/web` once, then runs `wrangler dev` on <http://localhost:8787>:
 
-- <http://localhost:8787/> redirects to `/devices` (placeholder page).
+- <http://localhost:8787/> redirects to `/devices`. Every request is signed in as `dev@localhost` (`AUTH_MODE=dev`, refused on any host but localhost).
 - <http://localhost:8787/api/health> returns `{"ok":true,"version":"0.1.0"}`.
 
-Local D1 data lives in `apps/server/.wrangler/` (gitignored). Apply migrations to it with:
+Local D1 data lives in `apps/server/.wrangler/` (gitignored).
 
-```powershell
-pnpm --filter server db:migrate:local
-```
+To try the whole flow on this machine: create a token on **Enrollment**, enroll and run the agent with `--dev-data-dir` and `--helper-path` as shown in `apps/agent/README.md`, then press **View**.
 
 For UI work with hot reload, keep `pnpm dev` running and start Vite in a second terminal. It serves on <http://localhost:5173> and proxies `/api` to the Worker:
 
@@ -65,9 +75,7 @@ For UI work with hot reload, keep `pnpm dev` running and start Vite in a second 
 pnpm --filter web dev
 ```
 
-To reach the Worker from a VM (M2 onward), pass `--ip 0.0.0.0` to wrangler: `pnpm --filter server dev --ip 0.0.0.0`.
-
-Local secrets will live in `apps/server/.dev.vars` (gitignored), copied from `apps/server/.dev.vars.example` when the first secret is introduced (M2/M3).
+To reach the Worker from a VM, pass `--ip 0.0.0.0` to wrangler: `pnpm --filter server dev --ip 0.0.0.0`.
 
 ## 4. Check before you push
 
@@ -97,15 +105,9 @@ pnpm check-core-imports
 cd apps/agent; dotnet build -warnaserror; dotnet test
 ```
 
-Run the service in console mode (no install, no admin needed). Stop it with Ctrl+C:
-
-```powershell
-dotnet run --project apps/agent/src/CtrlSmart.Agent.Service
-```
-
-It logs to the console and to `C:\ProgramData\CtrlSmart\logs\service-yyyyMMdd.log` (JSON lines, one file per day, 7 days kept).
+Run the agent in console mode, without installing or admin rights, using `--dev-data-dir`: see `apps/agent/README.md`. It logs to the console and to `<dev-data-dir>\logs\` (JSON lines, one file per day, 7 days kept). Stop it with Ctrl+C.
 
 ## 6. Logs
 
 - Server: the `wrangler dev` console. Each log line is one JSON object.
-- Agent: `C:\ProgramData\CtrlSmart\logs\` (on the VM from M2).
+- Agent: `<dev-data-dir>\logs\` in console mode, `C:\ProgramData\CtrlSmart\logs\` when installed. `service-*.log` comes from the service, `desktop-*.log` from the per-session helper.

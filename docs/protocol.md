@@ -80,6 +80,22 @@ The server relays a message only between the agent and the viewer of the device'
 
 `parseMessage()` in `packages/protocol` implements the first three rules: it returns `ok`, `unknown_type` or `invalid` (with the `refId` to use).
 
+## Service ⇄ helper pipe (agent-internal)
+
+On the endpoint, the service and the desktop helper talk over a per-session named pipe (ADR-0004, ADR-0008). The server never sees this traffic.
+
+- **Framing:** a 4-byte little-endian length, then that many bytes of UTF-8 JSON holding a normal envelope (this document's format and schemas). At most 1 MiB per frame. A bad length or a truncated header ends the session.
+- **Order:** the service sends the `session.request` it received. The helper's first message must be `ipc.ready` for the same `sessionId`, within 10 s. Only then does the service send `session.accepted` to the server.
+- **Helper → service** after `ipc.ready`: only `signal.offer`, `signal.ice` and `session.end`, with the session's `sessionId`. Anything else is dropped and logged.
+- **Service → helper:** `session.request`, `signal.answer`, `signal.ice`, `session.end`.
+- The service sends the server exactly one terminal message per session (`session.rejected` or `session.end`), whichever way the helper ends.
+
+| Type | Direction | Payload |
+|---|---|---|
+| `ipc.ready` | Helper → Service | `display { width, height }`: the size of the video the helper will send. Sent once capture, encoder and peer are ready. |
+
+`ipc.*` messages are defined only in C# (`CtrlSmart.Agent.Core/Ipc`), have no fixture in `packages/protocol`, and must never be sent to the server.
+
 ## HTTP API
 
 Request and response bodies are schemas in `packages/protocol/src/api/`, so the dashboard, the agent and the server share one definition. Every non-2xx response is `{ "error": { "code", "message" } }`. The server's codes are listed in `apps/server/src/lib/errors.ts`, and clients must handle codes they do not know.

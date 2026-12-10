@@ -1,6 +1,6 @@
 # ADR-0006: Video transport and encoder
 
-- **Status:** Accepted (pending one check on real hardware, see Consequences)
+- **Status:** Accepted (pending one check on a 4-core endpoint, see Consequences)
 - **Date:** 2026-12-10
 
 ## Context
@@ -8,7 +8,7 @@ M1 (brief §12) has to prove that frames captured on the endpoint reach a browse
 - **Option A:** a WebRTC **H.264 video track** decoded by the browser into a `<video>` element.
 - **Option B:** JPEG/WebP dirty-rect tiles over a data channel, drawn on a `<canvas>`.
 
-The spike lives in `apps/agent/spikes/PixelPipeline/` (DXGI Desktop Duplication → BGRA→NV12 on the CPU → Media Foundation H.264 encoder → SIPSorcery `RTCPeerConnection` → a static page with a small WebSocket signaling server). Option A was tried first and met the targets, so Option B was not built.
+The spike (DXGI Desktop Duplication → BGRA→NV12 on the CPU → Media Foundation H.264 encoder → SIPSorcery `RTCPeerConnection` → a static page with a small WebSocket signaling server) lived in `apps/agent/spikes/PixelPipeline/`. It was deleted after M3, as brief §12 asks, and is in the history at commit 045d3c3. Option A was tried first and met the targets, so Option B was not built.
 
 ### Measurements (2026-12-10)
 Machine: Intel i7-13700KF (16 cores / 24 threads), NVIDIA RTX 4080, Windows 11, viewer in Chromium on the same machine (host/host candidates, RTT ≈ 1 ms). Encoder: Microsoft H.264 software MFT, Baseline profile, low-latency mode, 1920×1080, frame-rate cap 30 fps, 8 Mbit/s target.
@@ -22,6 +22,15 @@ No frames dropped and no keyframe requests (PLI/FIR) from the browser during the
 
 **What could not be measured on the night of the spike, and why:** the display had gone to sleep (5-minute power setting), and a sleeping display produces no Desktop Duplication frames, so the frames came from a synthetic 1080p source instead of DXGI. For the same reason the browser never presented frames, so `requestVideoFrameCallback` glass-to-glass latency could not be read. The stage timings above add up to about **40–50 ms** (capture ≤ 1 frame + convert/encode ~9–11 ms + network ~1 ms + jitter buffer ~15 ms + decode ~1 ms + display ~1 frame), well inside the 200 ms target, but that is an estimate, not a measurement.
 
+### Measurements with the M3 helper (2026-12-10)
+Same machine. Real Desktop Duplication capture of the 3840×2160 primary display, converted to NV12 and scaled to 1920×1080 on the GPU, the same encoder, viewer in a Chromium pane on the same machine (host candidates). Load: a static desktop with an 800×500 window whose colour and text change every 16 ms. Each figure covers 10 s (helper log) or a 30 s window (CPU).
+
+| Sent fps | Decoded fps | Bitrate | Round trip | Helper CPU (capture, GPU conversion, encode, RTP) | Request → WebRTC connected |
+|---|---|---|---|---|---|
+| 30.0 | 30 | ~3.4 Mbit/s | 0–2 ms | 0.28 cores (1.2% of 24 threads) | under 1 s |
+
+A still screen costs nothing: 0 fps and 0 kbit/s until something changes. Glass-to-glass latency was not measured (the viewer pane was not on screen), and neither was a 4-core machine.
+
 ## Decision
 **Option A: an H.264 video track.**
 
@@ -29,7 +38,7 @@ No frames dropped and no keyframe requests (PLI/FIR) from the browser during the
 - **Colour conversion and scaling run on the GPU** with the D3D11 video processor (BGRA → NV12, and downscaling to fit 1920×1080 on larger displays). The CPU conversion measured above (~6 ms and most of the CPU per frame at 1080p) would be 4× that on a 4K display. A CPU converter is kept only as a fallback for adapters without a video processor.
 - **Transport:** SIPSorcery `RTCPeerConnection` with one send-only H.264 track. The agent is the offerer (ADR-0003); ICE uses `stun.cloudflare.com` (M3).
 - **Frame pacing:** frames are only produced when Desktop Duplication reports a new image, capped at 30 fps, so a static screen costs nothing.
-- **Display stays on during a session:** the helper asks Windows to keep the display awake (`SetThreadExecutionState`) while a session runs, because a sleeping display stops producing frames mid-session.
+- **Display stays on, and is woken, during a session:** a sleeping display produces no Desktop Duplication frames. The helper asks Windows to keep the display on (`SetThreadExecutionState`) while a session runs. That does not turn on a display that is already asleep, so if no image arrives within 1 s of starting, the helper sends one zero-distance mouse move (`SendInput`), which wakes it without moving the pointer (added in M3, when the first real session met a sleeping display).
 
 ### New dependencies (brief §11.9)
 | Package | Why | Licence | Notes |
@@ -50,7 +59,7 @@ No GPL code ships. FFmpeg (and SIPSorcery's FFmpeg package, which is LGPL) is no
 - **VP8 (SIPSorcery's libvpx wrapper):** a native dependency and far higher CPU than H.264 for the same quality.
 
 ## Consequences
-- **One check remains on real hardware**, with the display on: run the spike (`apps/agent/spikes/PixelPipeline`, see its README) or the M3 viewer and record fps, glass-to-glass latency and CPU on a 4-core machine. If DXGI capture or latency misses the targets, this ADR is revisited before more is built on it.
+- **One check remains on real hardware**: open the M3 viewer of a 4-core endpoint, with the stats overlay on and the screen in motion, and record fps, CPU and glass-to-glass latency (for example, film a stopwatch on the endpoint next to the viewer). If DXGI capture or latency misses the targets, this ADR is revisited before more is built on it.
 - The mouse pointer is not part of Desktop Duplication frames; the first version shows the screen without the remote pointer (documented in the agent README).
 - The helper depends on Media Foundation, which Windows "N" editions lack unless the Media Feature Pack is installed. The helper reports `helper_failed` there.
 - The viewer is a `<video>` element; the dashboard's stats overlay reads `getStats()` for fps, bitrate, RTT and candidate type.
