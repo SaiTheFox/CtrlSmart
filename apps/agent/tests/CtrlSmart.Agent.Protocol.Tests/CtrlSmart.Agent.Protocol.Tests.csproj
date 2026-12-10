@@ -1,4 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Makes any reflection-based System.Text.Json call throw, so the round-trip tests prove the
+         protocol code only serializes through the source-generated context. -->
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\CtrlSmart.Agent.Protocol\CtrlSmart.Agent.Protocol.csproj" />
   </ItemGroup>
