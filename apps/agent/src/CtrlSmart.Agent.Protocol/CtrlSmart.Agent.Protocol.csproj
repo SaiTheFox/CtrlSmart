@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Wire-protocol records mirroring packages/protocol, serialized with System.Text.Json source generation.</Description>
+    <!-- Turns on trimming analyzers, so reflection-based JSON use fails the build. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+</Project>

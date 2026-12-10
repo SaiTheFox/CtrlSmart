@@ -1,0 +1,22 @@
+{
+  "name": "@ctrlsmart/protocol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The CtrlSmart wire contract: envelope, message schemas and canonical fixtures.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

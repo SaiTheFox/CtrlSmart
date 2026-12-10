@@ -1,0 +1,13 @@
+.heading {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+.empty {
+  padding: var(--space-8);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  text-align: center;
+}

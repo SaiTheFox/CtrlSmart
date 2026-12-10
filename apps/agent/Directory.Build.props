@@ -1,0 +1,23 @@
+<Project>
+  <!-- Shared settings for every agent project (brief §11.3). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Required for IDE0005 (unnecessary usings) in builds; also enforces doc comments on public APIs (CS1591). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- Restore from packages.lock.json so CI gets exactly the packages we reviewed. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <Version>0.1.0</Version>
+    <Company>CtrlSmart</Company>
+    <Product>CtrlSmart Agent</Product>
+  </PropertyGroup>
+</Project>

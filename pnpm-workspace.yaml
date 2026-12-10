@@ -1,0 +1,13 @@
+packages:
+  - apps/server
+  - apps/web
+  - packages/*
+  - tools
+
+# Dependencies allowed to run install scripts. Both fetch a platform binary.
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - react-router@8.5.4

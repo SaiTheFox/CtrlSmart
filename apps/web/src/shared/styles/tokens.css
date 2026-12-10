@@ -1,0 +1,43 @@
+/*
+ * Design tokens. Every color, space and type size in the app comes from here
+ * (brief §9.3). Dark theme first.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces and text */
+  --color-bg: #0f1216;
+  --color-surface: #161a20;
+  --color-surface-raised: #1f242c;
+  --color-border: #2c323c;
+  --color-text: #e6e9ee;
+  --color-text-muted: #9aa3b2;
+
+  /* Accents and status */
+  --color-accent: #4f8cff;
+  --color-focus-ring: #8ab4ff;
+  --color-status-online: #3ccf7a;
+  --color-status-offline: #6b7380;
+  --color-danger: #ff6b6b;
+
+  /* Spacing (4px scale) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  /* Type */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --line-height: 1.5;
+}

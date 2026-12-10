@@ -1,0 +1,21 @@
+{
+  "name": "ctrlsmart",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @ctrlsmart/web build && pnpm --filter @ctrlsmart/server dev",
+    "build": "pnpm --filter @ctrlsmart/web build && pnpm --filter @ctrlsmart/server build",
+    "test": "pnpm -r test",
+    "lint": "biome check",
+    "typecheck": "pnpm -r typecheck",
+    "format": "biome check --write",
+    "check-core-imports": "pnpm --filter @ctrlsmart/tools check-core-imports"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10"
+  }
+}

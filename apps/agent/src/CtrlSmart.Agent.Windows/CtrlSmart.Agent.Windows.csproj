@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!--
+      Native Windows interop (sessions, tokens, process launch, desktops, DXGI) through
+      CsWin32 and Vortice only (brief §8.5, §11.3). Empty until M2/M3 need it.
+    -->
+    <Description>Windows interop wrappers for the agent.</Description>
+  </PropertyGroup>
+</Project>

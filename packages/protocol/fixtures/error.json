@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "type": "error",
+  "id": "0b6f6a3e-6d1c-4a8f-9a63-0d6f2a1f9c11",
+  "payload": {
+    "code": "invalid_message",
+    "message": "Payload failed validation.",
+    "refId": "3d9c2f6e-8b1a-4c7e-9f2d-5a6b7c8d9e0f"
+  }
+}

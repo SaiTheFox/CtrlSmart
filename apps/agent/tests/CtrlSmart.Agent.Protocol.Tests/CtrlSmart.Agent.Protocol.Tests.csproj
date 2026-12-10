@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CtrlSmart.Agent.Protocol\CtrlSmart.Agent.Protocol.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The shared fixtures from packages/protocol: the TypeScript and C# tests read the same files. -->
+    <None Include="..\..\..\..\packages\protocol\fixtures\*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

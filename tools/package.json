@@ -1,0 +1,17 @@
+{
+  "name": "@ctrlsmart/tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Repository checks run locally and in CI.",
+  "type": "module",
+  "scripts": {
+    "check-core-imports": "node check-core-imports/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

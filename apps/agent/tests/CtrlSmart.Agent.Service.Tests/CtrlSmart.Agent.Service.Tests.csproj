@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CtrlSmart.Agent.Service\CtrlSmart.Agent.Service.csproj" />
+  </ItemGroup>
+</Project>

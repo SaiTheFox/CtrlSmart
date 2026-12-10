@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ctrlsmart",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+
+  // The dashboard is built by apps/web. Only /api/* and /agent/* reach the
+  // Worker first; everything else is served straight from the asset store,
+  // which costs no Worker request (brief §7.6).
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/agent/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ctrlsmart",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [{ "name": "DEVICE_HUB", "class_name": "DeviceHub" }]
+  },
+
+  // Durable Object class migrations. Append new entries; never edit applied ones.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DeviceHub"] }]
+}

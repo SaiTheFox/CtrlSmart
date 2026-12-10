@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Per-session desktop helper: capture, encode, WebRTC peer and session indicator.</Description>
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
+</Project>
