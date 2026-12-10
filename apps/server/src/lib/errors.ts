@@ -1,7 +1,19 @@
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 /** Every error code the HTTP API can return. Add new codes here, nowhere else. */
-export type ErrorCode = "not_found" | "internal_error";
+export type ErrorCode =
+  | "not_found"
+  | "internal_error"
+  | "validation_failed"
+  | "unauthorized"
+  | "auth_misconfigured"
+  | "device_not_found"
+  | "device_offline"
+  | "enrollment_token_not_found"
+  | "enrollment_token_invalid"
+  | "ticket_invalid"
+  | "ticket_used"
+  | "upgrade_required";
 
 /** The body of every non-2xx response (brief §7.2). */
 export type ErrorBody = { error: { code: ErrorCode; message: string } };

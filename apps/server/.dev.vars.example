@@ -1,0 +1,8 @@
+# Local development settings. Copy to .dev.vars (gitignored) before `pnpm dev`.
+# AUTH_MODE=dev signs every request in as a local developer and is refused on any
+# host other than localhost/127.0.0.1.
+AUTH_MODE=dev
+APP_HOSTNAME=
+AGENT_HOSTNAME=
+# Any random string of 32+ characters; only used to sign local viewer tickets.
+SESSION_TICKET_SECRET=local-development-ticket-secret-change-me-0123456789

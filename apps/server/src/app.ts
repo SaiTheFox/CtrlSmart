@@ -3,7 +3,12 @@ import { requestId } from "hono/request-id";
 import type { Env } from "./env";
 import { AppError, errorBody } from "./lib/errors";
 import { createLogger } from "./lib/logger";
+import { agentRoutes } from "./routes/agent";
+import { deviceRoutes } from "./routes/devices";
+import { enrollmentTokenRoutes } from "./routes/enrollment-tokens";
 import { healthRoutes } from "./routes/health";
+import { hostGuard } from "./routes/host-guard";
+import { sessionRoutes } from "./routes/sessions";
 
 const log = createLogger("app");
 
@@ -12,7 +17,14 @@ export function createApp(): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
 
   app.use(requestId());
+  app.use("/api/*", hostGuard("app"));
+  app.use("/agent/*", hostGuard("agent"));
+
   app.route("/api", healthRoutes);
+  app.route("/api", deviceRoutes);
+  app.route("/api", enrollmentTokenRoutes);
+  app.route("/api", sessionRoutes);
+  app.route("/agent/v1", agentRoutes);
 
   app.notFound((c) => c.json(errorBody("not_found", "No route matches this request."), 404));
 

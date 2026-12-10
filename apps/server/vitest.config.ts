@@ -10,7 +10,15 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+        miniflare: {
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            AUTH_MODE: "dev",
+            APP_HOSTNAME: "",
+            AGENT_HOSTNAME: "",
+            SESSION_TICKET_SECRET: "test-ticket-secret-0123456789abcdef0123456789",
+          },
+        },
       }),
     ],
     test: {

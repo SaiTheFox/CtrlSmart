@@ -5,6 +5,22 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
 
+  // Production settings (brief §7.5). Local development overrides them in .dev.vars
+  // (see .dev.vars.example). SESSION_TICKET_SECRET is a secret: `wrangler secret put`.
+  "vars": {
+    "AUTH_MODE": "access",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "APP_HOSTNAME": "app.ctrlsmart.com",
+    "AGENT_HOSTNAME": "agent.ctrlsmart.com"
+  },
+
+  // Both hostnames route to this one Worker; it checks which one a request came in on.
+  "routes": [
+    { "pattern": "app.ctrlsmart.com", "custom_domain": true },
+    { "pattern": "agent.ctrlsmart.com", "custom_domain": true }
+  ],
+
   // The dashboard is built by apps/web. Only /api/* and /agent/* reach the
   // Worker first; everything else is served straight from the asset store,
   // which costs no Worker request (brief §7.6).
