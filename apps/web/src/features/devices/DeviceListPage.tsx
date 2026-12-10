@@ -1,16 +1,34 @@
+import { Link } from "react-router";
+import { PATHS } from "../../app/paths";
+import { errorMessage } from "../../shared/api/api-error";
+import page from "../../shared/styles/page.module.css";
 import styles from "./DeviceListPage.module.css";
+import { DeviceTable } from "./DeviceTable";
+import { useDevices } from "./use-devices";
 
-/**
- * The device list. A placeholder in M0; the table, status and polling arrive
- * with enrollment and presence in M2.
- */
+/** Every enrolled device with its live status (brief §9.1). */
 export function DeviceListPage() {
+  const devices = useDevices();
+
   return (
     <section aria-labelledby="devices-heading">
-      <h1 id="devices-heading" className={styles.heading}>
+      <h1 id="devices-heading" className={page.heading}>
         Devices
       </h1>
-      <p className={styles.empty}>No devices enrolled yet.</p>
+      {devices.isPending ? (
+        <p className={page.muted}>Loading devices…</p>
+      ) : devices.isError ? (
+        <p role="alert" className={page.error}>
+          {errorMessage(devices.error)}
+        </p>
+      ) : devices.data.length === 0 ? (
+        <p className={styles.empty}>
+          No devices enrolled yet. <Link to={PATHS.enrollment}>Create an enrollment token</Link> to
+          add one.
+        </p>
+      ) : (
+        <DeviceTable devices={devices.data} now={devices.dataUpdatedAt} />
+      )}
     </section>
   );
 }

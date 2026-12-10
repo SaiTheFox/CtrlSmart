@@ -1,5 +1,6 @@
 import { type RouteObject, redirect } from "react-router";
 import { DeviceListPage } from "../features/devices/DeviceListPage";
+import { EnrollmentPage } from "../features/enrollment/EnrollmentPage";
 import { AppLayout } from "./AppLayout";
 import { PATHS } from "./paths";
 
@@ -11,6 +12,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, loader: () => redirect(PATHS.devices) },
       { path: PATHS.devices, element: <DeviceListPage /> },
+      { path: PATHS.enrollment, element: <EnrollmentPage /> },
     ],
   },
 ];

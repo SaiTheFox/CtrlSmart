@@ -18,6 +18,11 @@
   font-weight: 600;
 }
 
+.nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
 .navLink {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
