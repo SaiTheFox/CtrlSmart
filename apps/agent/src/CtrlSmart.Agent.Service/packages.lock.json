@@ -336,6 +336,16 @@
           "Serilog.Sinks.File": "[8.0.0, )"
         }
       },
+      "ctrlsmart.agent.protocol": {
+        "type": "Project"
+      },
+      "ctrlsmart.agent.windows": {
+        "type": "Project",
+        "dependencies": {
+          "CtrlSmart.Agent.Core": "[0.1.0, )",
+          "System.Security.Cryptography.ProtectedData": "[10.0.16, )"
+        }
+      },
       "Serilog": {
         "type": "CentralTransitive",
         "requested": "[4.4.2, )",
@@ -358,6 +368,27 @@
         "contentHash": "qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
         "dependencies": {
           "Serilog": "4.4.2"
+        }
+      },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "OQ//5KAkMYVd4qboo5sUKfYZW+BDprAgx7wzLNBkNXB1+hmh8u0GIglDwakZ2rEDUHpczbIipqlIfNscAPV2tw=="
+      }
+    },
+    "net10.0-windows7.0/win-x64": {
+      "System.Diagnostics.EventLog": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "GXiV+e8OfUV0IKyZc103jnnL4UR3t8c1iTopRLO5/vrtI7SvtsdLhLwz94GU7fDT1Z+t9slpfqmj8PDunjUTeA=="
+      },
+      "System.ServiceProcess.ServiceController": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "EWa8OLhEQfLMfAfPlGvZZeahZCmNB4FMbXf75gpsZO1QX9w3V2v0sNujKkFB4Kh20qmhGCU0OeY4Vt4BqeMcMA==",
+        "dependencies": {
+          "System.Diagnostics.EventLog": "10.0.16"
         }
       }
     }

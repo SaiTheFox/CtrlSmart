@@ -2,8 +2,20 @@
   <PropertyGroup>
     <!--
       Native Windows interop (sessions, tokens, process launch, desktops, DXGI) through
-      CsWin32 and Vortice only (brief §8.5, §11.3). Empty until M2/M3 need it.
+      CsWin32 and Vortice only (brief §8.5, §11.3).
     -->
-    <Description>Windows interop wrappers for the agent.</Description>
+    <Description>Windows interop wrappers for the agent: protected files, credentials, sessions, process launch.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CtrlSmart.Agent.Windows.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CtrlSmart.Agent.Core\CtrlSmart.Agent.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
 </Project>

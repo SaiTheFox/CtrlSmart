@@ -1,6 +1,7 @@
 using System.Globalization;
 using Serilog;
 using Serilog.Core;
+using Serilog.Events;
 using Serilog.Formatting.Json;
 
 namespace CtrlSmart.Agent.Core.Logging;
@@ -23,14 +24,19 @@ public static class AgentLogging
     /// <summary>Creates the logger. The caller owns it and must dispose it to flush the file.</summary>
     /// <param name="logDirectory">Directory for the log files; created if missing.</param>
     /// <param name="fileNamePrefix">
-    /// <c>service</c> or <c>desktop</c>. Files are named <c>&lt;prefix&gt;-yyyyMMdd.log</c>, and the
+    /// <c>service</c>, <c>enroll</c> or <c>desktop</c>. Files are named <c>&lt;prefix&gt;-yyyyMMdd.log</c>, and the
     /// prefix is recorded as the <c>component</c> property of every event.
     /// </param>
     /// <param name="writeToConsole">Also write to the console (when run interactively).</param>
-    public static Logger CreateLogger(string logDirectory, string fileNamePrefix, bool writeToConsole)
+    /// <param name="minimumLevel">Events below this level are dropped.</param>
+    public static Logger CreateLogger(
+        string logDirectory,
+        string fileNamePrefix,
+        bool writeToConsole,
+        LogEventLevel minimumLevel = LogEventLevel.Information)
     {
         var configuration = new LoggerConfiguration()
-            .MinimumLevel.Information()
+            .MinimumLevel.Is(minimumLevel)
             .Enrich.WithProperty("component", fileNamePrefix)
             .WriteTo.File(
                 formatter: new JsonFormatter(renderMessage: true),

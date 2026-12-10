@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CtrlSmart.Agent.Core\CtrlSmart.Agent.Core.csproj" />
+    <ProjectReference Include="..\CtrlSmart.Agent.Protocol\CtrlSmart.Agent.Protocol.csproj" />
+    <ProjectReference Include="..\CtrlSmart.Agent.Windows\CtrlSmart.Agent.Windows.csproj" />
   </ItemGroup>
 
   <ItemGroup>

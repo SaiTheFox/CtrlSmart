@@ -409,13 +409,25 @@
           "Serilog.Sinks.File": "[8.0.0, )"
         }
       },
+      "ctrlsmart.agent.protocol": {
+        "type": "Project"
+      },
       "ctrlsmart.agent.service": {
         "type": "Project",
         "dependencies": {
           "CtrlSmart.Agent.Core": "[0.1.0, )",
+          "CtrlSmart.Agent.Protocol": "[0.1.0, )",
+          "CtrlSmart.Agent.Windows": "[0.1.0, )",
           "Microsoft.Extensions.Hosting": "[10.0.16, )",
           "Microsoft.Extensions.Hosting.WindowsServices": "[10.0.16, )",
           "Serilog.Extensions.Hosting": "[10.0.0, )"
+        }
+      },
+      "ctrlsmart.agent.windows": {
+        "type": "Project",
+        "dependencies": {
+          "CtrlSmart.Agent.Core": "[0.1.0, )",
+          "System.Security.Cryptography.ProtectedData": "[10.0.16, )"
         }
       },
       "Microsoft.Extensions.Hosting": {
@@ -494,6 +506,37 @@
         "contentHash": "qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
         "dependencies": {
           "Serilog": "4.4.2"
+        }
+      },
+      "System.Security.Cryptography.ProtectedData": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "OQ//5KAkMYVd4qboo5sUKfYZW+BDprAgx7wzLNBkNXB1+hmh8u0GIglDwakZ2rEDUHpczbIipqlIfNscAPV2tw=="
+      }
+    },
+    "net10.0-windows7.0/win-x64": {
+      "Microsoft.Win32.Registry": {
+        "type": "Transitive",
+        "resolved": "5.0.0",
+        "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
+      },
+      "System.Diagnostics.EventLog": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "GXiV+e8OfUV0IKyZc103jnnL4UR3t8c1iTopRLO5/vrtI7SvtsdLhLwz94GU7fDT1Z+t9slpfqmj8PDunjUTeA=="
+      },
+      "System.Security.AccessControl": {
+        "type": "Transitive",
+        "resolved": "6.0.1",
+        "contentHash": "IQ4NXP/B3Ayzvw0rDQzVTYsCKyy0Jp9KI6aYcK7UnGVlR9+Awz++TIPCQtPYfLJfOpm8ajowMR09V7quD3sEHw=="
+      },
+      "System.ServiceProcess.ServiceController": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "EWa8OLhEQfLMfAfPlGvZZeahZCmNB4FMbXf75gpsZO1QX9w3V2v0sNujKkFB4Kh20qmhGCU0OeY4Vt4BqeMcMA==",
+        "dependencies": {
+          "System.Diagnostics.EventLog": "10.0.16"
         }
       }
     }

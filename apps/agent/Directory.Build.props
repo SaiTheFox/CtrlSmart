@@ -14,6 +14,12 @@
 
     <!-- Restore from packages.lock.json so CI gets exactly the packages we reviewed. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- The one runtime the agent ships for (brief §8.8). Declared here so every lock file
+         already covers it and `dotnet publish -r win-x64` restores the same packages. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <!-- API docs are for the IDE; installed endpoints get only the executables and symbols. -->
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
     <Version>0.1.0</Version>

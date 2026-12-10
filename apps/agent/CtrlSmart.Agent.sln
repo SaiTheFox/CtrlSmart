@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CtrlSmart.Agent.Protocol.Te
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CtrlSmart.Agent.Service.Tests", "tests\CtrlSmart.Agent.Service.Tests\CtrlSmart.Agent.Service.Tests.csproj", "{A9D6EB7C-AEF7-4E6D-B051-FFB8B1CB25B4}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CtrlSmart.Agent.Windows.Tests", "tests\CtrlSmart.Agent.Windows.Tests\CtrlSmart.Agent.Windows.Tests.csproj", "{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -129,6 +131,18 @@ Global
 		{A9D6EB7C-AEF7-4E6D-B051-FFB8B1CB25B4}.Release|x64.Build.0 = Release|Any CPU
 		{A9D6EB7C-AEF7-4E6D-B051-FFB8B1CB25B4}.Release|x86.ActiveCfg = Release|Any CPU
 		{A9D6EB7C-AEF7-4E6D-B051-FFB8B1CB25B4}.Release|x86.Build.0 = Release|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Debug|x64.Build.0 = Debug|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Debug|x86.Build.0 = Debug|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Release|x64.ActiveCfg = Release|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Release|x64.Build.0 = Release|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Release|x86.ActiveCfg = Release|Any CPU
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -142,5 +156,6 @@ Global
 		{45715C93-EE60-4436-A21B-53EB5C9588B5} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{9CA468E9-4E95-410C-8394-4DB8F2A9B4DC} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{A9D6EB7C-AEF7-4E6D-B051-FFB8B1CB25B4} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{59C28B9E-BFFA-4682-BCF5-5E75C32E1CAA} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

@@ -1,0 +1,32 @@
+namespace CtrlSmart.Agent.Service.CommandLine;
+
+/// <summary>What the executable was asked to do.</summary>
+internal abstract record AgentCommand
+{
+    /// <summary>
+    /// <c>--dev-data-dir</c>: keep config, credentials and logs in this directory, readable only
+    /// by the current user, instead of ProgramData. Development in a console only.
+    /// </summary>
+    public string? DevDataDirectory { get; init; }
+}
+
+/// <summary>Run the agent: as a Windows service when the SCM started it, otherwise in the console.</summary>
+internal sealed record RunCommand : AgentCommand;
+
+/// <summary>
+/// <c>enroll --server-url &lt;url&gt; --token &lt;token&gt; [--force]</c>: write the config, exchange the
+/// token for device credentials and store them. Run once by the install script, elevated.
+/// </summary>
+/// <param name="ServerUrl">The agent API base URL.</param>
+/// <param name="EnrollmentToken">The one-time token. Kept in memory only.</param>
+/// <param name="Force">Replace existing credentials (creates a new device on the server).</param>
+internal sealed record EnrollCommand(Uri ServerUrl, string EnrollmentToken, bool Force) : AgentCommand
+{
+    /// <inheritdoc />
+    public override string ToString() =>
+        $"EnrollCommand {{ ServerUrl = {ServerUrl}, EnrollmentToken = [redacted], Force = {Force} }}";
+}
+
+/// <summary>The arguments could not be understood.</summary>
+/// <param name="Message">What was wrong, for the user.</param>
+internal sealed record UsageError(string Message) : AgentCommand;
