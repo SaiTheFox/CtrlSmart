@@ -30,11 +30,16 @@ export function useRemoteInput(
     for (const [type, listener] of listeners) {
       element.addEventListener(type, listener, { passive: false });
     }
+    // Leaving full screen takes the keyboard back, often mid-keypress (Esc is held to leave),
+    // so the key-up may never arrive.
+    const release = () => send({ type: MESSAGE_TYPES.inputRelease, payload: {} });
+    document.addEventListener("fullscreenchange", release);
     return () => {
       for (const [type, listener] of listeners) {
         element.removeEventListener(type, listener);
       }
-      send({ type: MESSAGE_TYPES.inputRelease, payload: {} });
+      document.removeEventListener("fullscreenchange", release);
+      release();
     };
   }, [video, channel, enabled]);
 }

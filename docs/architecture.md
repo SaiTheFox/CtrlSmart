@@ -106,8 +106,9 @@ DNS for `ctrlsmart.com` is already hosted on Cloudflare, so the Worker custom do
 | DeviceHub: agent socket with hibernation, presence and heartbeat alarm, single-use viewer tickets, one session per device, signaling relay | In place | M2, M3 |
 | Dashboard: device list, enrollment tokens, live viewer with stats and the control toggle | In place | M2, M3, M4 |
 | Agent service: enrollment, protected credentials, server connection with backoff, helper launch and supervision | In place | M2, M3 |
-| Desktop helper: DXGI capture, GPU NV12 conversion and scaling, Media Foundation H.264, SIPSorcery peer, session indicator | In place | M3 |
+| Desktop helper: DXGI capture, GPU NV12 conversion and scaling, Media Foundation H.264, SIPSorcery peer, session indicator (click-through) | In place | M3 |
 | Remote input: `input` data channel, server-recorded control switch, `SendInput` mouse and scan-code keyboard (ADR-0009) | In place | M4 |
+| System and browser shortcuts (Windows key, Alt+Tab, Ctrl+W) to the device in full screen via Keyboard Lock, Chrome and Edge (ADR-0009 amendment) | In place | M5 |
 | Agent MSI (WiX), enrollment at install, download from R2 on the Enrollment page (ADR-0010) | In place | M5 |
 | Installer downloads named with a token, server URL built in, so running the file enrolls (ADR-0011) | In place | M5 |
 | Code signing of the agent and the MSI | Built into `build-msi.ps1`; waiting for a certificate (ADR-0011) | M5 |

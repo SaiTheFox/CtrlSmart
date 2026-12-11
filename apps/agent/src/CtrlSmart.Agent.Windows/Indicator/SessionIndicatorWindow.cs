@@ -10,8 +10,10 @@ namespace CtrlSmart.Agent.Windows.Indicator;
 
 /// <summary>
 /// The "someone is viewing this screen" notice (brief §8.3): a small top-most strip at the top
-/// of the primary screen, excluded from screen capture so the viewer never sees it. It runs on
-/// its own thread with its own message loop. One per process.
+/// of the primary screen, excluded from screen capture so the viewer never sees it. Mouse input
+/// passes through it to whatever is underneath: the technician cannot see it, so it must not
+/// swallow their clicks, and the local user has nothing to click on it either. It runs on its
+/// own thread with its own message loop. One per process.
 /// </summary>
 public sealed class SessionIndicatorWindow : ISessionIndicator
 {
@@ -19,6 +21,9 @@ public sealed class SessionIndicatorWindow : ISessionIndicator
     private const int WidthPixels = 460;
     private const int HeightPixels = 34;
     private const int TopMarginPixels = 8;
+
+    /// <summary>Slightly see-through, so what lies under the strip stays visible to the local user.</summary>
+    private const byte Opacity = 230;
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
 
@@ -118,8 +123,11 @@ public sealed class SessionIndicatorWindow : ISessionIndicator
         }
 
         var workArea = PrimaryWorkArea();
+        // Layered and transparent together make the window click-through: hit testing skips it,
+        // so clicks (local ones and the technician's injected ones) reach the window beneath.
         var window = PInvoke.CreateWindowEx(
-            WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE,
+            WINDOW_EX_STYLE.WS_EX_TOPMOST | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE
+                | WINDOW_EX_STYLE.WS_EX_LAYERED | WINDOW_EX_STYLE.WS_EX_TRANSPARENT,
             WindowClassName,
             "CtrlSmart",
             WINDOW_STYLE.WS_POPUP | WINDOW_STYLE.WS_VISIBLE,
@@ -134,6 +142,14 @@ public sealed class SessionIndicatorWindow : ISessionIndicator
         if (window.IsNull)
         {
             throw new Win32Exception(Marshal.GetLastPInvokeError(), "CreateWindowEx failed.");
+        }
+
+        // A layered window stays invisible until it has its attributes.
+        if (!PInvoke.SetLayeredWindowAttributes(window, default, Opacity, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA))
+        {
+            var error = Marshal.GetLastPInvokeError();
+            PInvoke.DestroyWindow(window);
+            throw new Win32Exception(error, "SetLayeredWindowAttributes failed.");
         }
 
         // Keep the notice out of the captured image (Windows 10 2004 and later).

@@ -1,6 +1,6 @@
 # ADR-0009: Remote input
 
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-10: full-screen keyboard capture, click-through indicator)
 - **Date:** 2026-12-11
 
 ## Context
@@ -44,7 +44,16 @@ Constraints:
 
 ## Consequences
 - Migration 0002 adds `remote_sessions.input_enabled`. The audit log records each change of control with the technician as actor.
-- Keys the viewer's own browser or operating system keeps for itself never reach the page: the Windows key, Alt+Tab, Ctrl+Alt+Del, and some browser shortcuts (Ctrl+W, Ctrl+T, Ctrl+N). Fullscreen with the Keyboard Lock API, and sending Ctrl+Alt+Del (`SendSAS`), are follow-ups.
+- Keys the viewer's own browser or operating system keeps for itself never reach the page in a normal window: the Windows key, Alt+Tab, Ctrl+Alt+Del, and some browser shortcuts (Ctrl+W, Ctrl+T, Ctrl+N). Full screen with the Keyboard Lock API covers all of them except Ctrl+Alt+Del (see the amendment). Sending Ctrl+Alt+Del (`SendSAS`) is a follow-up.
 - Input cannot reach the secure desktop (UAC prompts, the lock and sign-in screens) until M5 switches to the input desktop. `SendInput` fails there, and the helper logs it, rate-limited.
 - In dev mode the helper runs as the developer, so Windows (UIPI) blocks its input to elevated windows. The installed SYSTEM helper is not blocked.
 - Input arriving in the moment between the viewer's toggle and the agent receiving `session.control` is dropped. Nothing else is lost.
+
+## Amendment (2026-12-10)
+**Shortcuts in full screen.** While the technician controls the device with the viewer in full screen, the viewer holds the browser's Keyboard Lock (`navigator.keyboard.lock()`, all keys). The browser then hands the page the keys it and Windows normally keep: the Windows key, Alt+Tab, Alt+F4, Ctrl+W, Ctrl+T, Ctrl+N and Esc. They travel as ordinary `input.key` messages, so nothing changes in the protocol or on the agent, whose scan code table already has them.
+- Only Chromium-based browsers (Chrome, Edge) implement Keyboard Lock, and only grant it in full screen that the page asked for. In other browsers, or in a window, those keys stay with the browser as before.
+- The lock is held only while both are true, so a technician who is just watching can still leave with Esc. Holding Esc leaves full screen even while locked, which ends the lock. Leaving full screen also sends `input.release`, because the key-up of a key held at that moment (usually Esc) never arrives.
+- Entering full screen while in control moves keyboard focus to the screen, because the toolbar button that had it is hidden.
+- Ctrl+Alt+Del never reaches a page: Windows reserves it.
+
+**The indicator lets clicks through.** The indicator is excluded from capture, so the technician cannot see it, yet as an ordinary window it caught their injected clicks: an invisible strip at the top of the screen where clicks did nothing. It is now a layered, transparent window (`WS_EX_LAYERED | WS_EX_TRANSPARENT`, 90% opaque), which hit testing skips. Clicks from either side reach the window beneath. It is still top-most and shown for the whole session, and it has nothing to click.
