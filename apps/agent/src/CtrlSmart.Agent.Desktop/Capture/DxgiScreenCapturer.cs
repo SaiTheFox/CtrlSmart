@@ -9,14 +9,19 @@ namespace CtrlSmart.Agent.Desktop.Capture;
 /// <summary>
 /// Captures the primary display with DXGI Desktop Duplication (brief §8.6). Only frames whose
 /// image changed are returned, so a still screen costs nothing. When Windows takes the
-/// duplication away (display mode change, desktop switch) it is re-created on the next call.
+/// duplication away (display mode change, desktop switch, displays waking up) it is re-created
+/// on the next call.
 /// </summary>
 internal sealed partial class DxgiScreenCapturer : IDisposable
 {
+    /// <summary>INVALID_CALL retries allowed without a working call in between, so a lasting fault fails instead of spinning.</summary>
+    private const int MaxInvalidCallResets = 3;
+
     private readonly ILogger _logger;
     private readonly IDXGIOutput1 _output;
     private IDXGIOutputDuplication? _duplication;
     private bool _needsFirstImage = true;
+    private int _invalidCallResets;
 
     private DxgiScreenCapturer(ID3D11Device device, ID3D11DeviceContext context, IDXGIOutput1 output, ILogger logger)
     {
@@ -78,17 +83,23 @@ internal sealed partial class DxgiScreenCapturer : IDisposable
         var result = duplication.AcquireNextFrame((uint)timeout.TotalMilliseconds, out var info, out var resource);
         if (result == Vortice.DXGI.ResultCode.WaitTimeout)
         {
+            _invalidCallResets = 0;
             return null;
         }
 
-        if (result == Vortice.DXGI.ResultCode.AccessLost)
+        // ACCESS_LOST is the documented signal. INVALID_CALL comes instead when sleeping monitors
+        // wake and the displays are enumerated again, which the first remote click of a session
+        // can cause. Both leave this duplication unusable; a new one works.
+        if (result == Vortice.DXGI.ResultCode.AccessLost
+            || (result == Vortice.DXGI.ResultCode.InvalidCall && ++_invalidCallResets <= MaxInvalidCallResets))
         {
-            LogDuplicationLost(_logger);
+            LogDuplicationLost(_logger, result.Code);
             ResetDuplication();
             return null;
         }
 
         result.CheckError();
+        _invalidCallResets = 0;
         // LastPresentTime 0 means only the pointer moved: the image is the same as before.
         if (info.LastPresentTime == 0 && !_needsFirstImage)
         {
@@ -170,8 +181,8 @@ internal sealed partial class DxgiScreenCapturer : IDisposable
     [LoggerMessage(Level = LogLevel.Information, Message = "Capturing {Output} on {Adapter}")]
     private static partial void LogOpened(ILogger logger, string output, string adapter);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Desktop Duplication was lost (mode change or desktop switch); re-creating it")]
-    private static partial void LogDuplicationLost(ILogger logger);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Desktop Duplication was lost (0x{Code:X8}: mode change, desktop switch or displays waking); re-creating it")]
+    private static partial void LogDuplicationLost(ILogger logger, int code);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Desktop Duplication is unavailable right now (0x{Code:X8})")]
     private static partial void LogDuplicateFailed(ILogger logger, int code);
