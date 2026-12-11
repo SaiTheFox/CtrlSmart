@@ -23,6 +23,12 @@ namespace CtrlSmart.Agent.Protocol;
 [JsonSerializable(typeof(SessionEndPayload))]
 [JsonSerializable(typeof(SdpPayload))]
 [JsonSerializable(typeof(IcePayload))]
+[JsonSerializable(typeof(SessionControlPayload))]
+[JsonSerializable(typeof(InputMovePayload))]
+[JsonSerializable(typeof(InputButtonPayload))]
+[JsonSerializable(typeof(InputWheelPayload))]
+[JsonSerializable(typeof(InputKeyPayload))]
+[JsonSerializable(typeof(InputReleasePayload))]
 [JsonSerializable(typeof(EnrollRequest))]
 [JsonSerializable(typeof(EnrollResponse))]
 public sealed partial class ProtocolJsonContext : JsonSerializerContext;

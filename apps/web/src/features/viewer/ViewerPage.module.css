@@ -130,3 +130,14 @@
   margin: 0;
   color: var(--color-text-muted);
 }
+
+/* While controlling, the local pointer stands in for the remote one (the stream has no cursor). */
+.controlling {
+  cursor: default;
+  outline: none;
+}
+
+.controlling:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}

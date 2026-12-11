@@ -57,7 +57,7 @@ internal sealed partial class HelperSession : IAsyncDisposable
         return session;
     }
 
-    /// <summary>Passes a server message for this session (<c>signal.answer</c>, <c>signal.ice</c>) to the helper.</summary>
+    /// <summary>Passes a server message for this session (<c>signal.answer</c>, <c>signal.ice</c>, <c>session.control</c>) to the helper.</summary>
     public async Task ForwardToHelperAsync(Envelope message, CancellationToken cancellationToken)
     {
         var connection = Volatile.Read(ref _connection);

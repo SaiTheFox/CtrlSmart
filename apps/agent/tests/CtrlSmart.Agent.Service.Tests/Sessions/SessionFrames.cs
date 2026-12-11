@@ -23,6 +23,9 @@ internal static class SessionFrames
 
     public static string Answer(Guid sessionId) => Sdp(MessageTypes.SignalAnswer, sessionId);
 
+    public static string Control(Guid sessionId, bool enabled) =>
+        MessageWriter.Write(MessageTypes.SessionControl, new SessionControlPayload(enabled), ProtocolJsonContext.Default.SessionControlPayload, sessionId);
+
     public static string End(Guid sessionId, string reason) =>
         MessageWriter.Write(MessageTypes.SessionEnd, new SessionEndPayload(reason), ProtocolJsonContext.Default.SessionEndPayload, sessionId);
 

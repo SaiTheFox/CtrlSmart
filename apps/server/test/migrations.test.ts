@@ -14,6 +14,19 @@ describe("D1 migrations", () => {
     expect(results.map((row) => row.name)).toEqual(EXPECTED_TABLES);
   });
 
+  it("add remote_sessions.input_enabled, defaulting to view-only", async () => {
+    const { results } = await env.DB.prepare("PRAGMA table_info(remote_sessions)").all<{
+      name: string;
+      dflt_value: string | null;
+      notnull: number;
+    }>();
+
+    expect(results.find((column) => column.name === "input_enabled")).toMatchObject({
+      dflt_value: "0",
+      notnull: 1,
+    });
+  });
+
   it("enforce the devices.status check constraint", async () => {
     const insert = env.DB.prepare(
       `INSERT INTO devices (id, hostname, os_name, os_version, os_build, agent_version,

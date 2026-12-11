@@ -10,9 +10,15 @@ export const MESSAGE_TYPES = {
   sessionAccepted: "session.accepted",
   sessionRejected: "session.rejected",
   sessionEnd: "session.end",
+  sessionControl: "session.control",
   signalOffer: "signal.offer",
   signalAnswer: "signal.answer",
   signalIce: "signal.ice",
+  inputMove: "input.move",
+  inputButton: "input.button",
+  inputWheel: "input.wheel",
+  inputKey: "input.key",
+  inputRelease: "input.release",
 } as const;
 
 export type MessageType = (typeof MESSAGE_TYPES)[keyof typeof MESSAGE_TYPES];

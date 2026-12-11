@@ -4,7 +4,7 @@ A lightweight RMM (Remote Monitoring & Management) platform. It is built to run 
 
 **First objective:** a technician signs in to the dashboard, sees the devices running the CtrlSmart agent with their online/offline status, clicks **View** and sees that device's screen live in the browser. Video goes peer-to-peer over WebRTC; the server never carries pixels.
 
-**Status:** Milestones **M0–M3** are built and tested locally: enrollment, the device list with live presence, and live screen viewing (view only). Not yet deployed ([deploy runbook](docs/runbooks/deploy.md)). Next: **M4**, remote input. See §12 of the brief for the plan.
+**Status:** Milestones **M0–M4** are built: enrollment, the device list with live presence, live screen viewing, and remote mouse and keyboard control. Deployed by hand with the [deploy runbook](docs/runbooks/deploy.md). Next: **M5**, hardening. See §12 of the brief for the plan.
 
 ## Quick start
 

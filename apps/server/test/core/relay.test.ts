@@ -33,6 +33,25 @@ describe("decideRelay", () => {
     expect(decideRelay({ ...input, message: ice })).toEqual({ kind: "relay", to: "agent" });
   });
 
+  it("relays session.control from the viewer to the agent only", () => {
+    const control = message("session.control", { enabled: true }, SESSION_ID);
+
+    expect(
+      decideRelay({ from: "viewer", message: control, active, viewerSessionId: SESSION_ID }),
+    ).toEqual({ kind: "relay", to: "agent" });
+    expect(decideRelay({ from: "agent", message: control, active })).toMatchObject({
+      kind: "drop",
+    });
+  });
+
+  it("drops input sent over a WebSocket: input belongs on the data channel", () => {
+    const key = message("input.key", { code: "KeyA", pressed: true });
+
+    expect(
+      decideRelay({ from: "viewer", message: key, active, viewerSessionId: SESSION_ID }),
+    ).toMatchObject({ kind: "drop" });
+  });
+
   it("lets the DeviceHub handle agent.hello itself", () => {
     const hello = message("agent.hello", AGENT_HELLO_PAYLOAD);
 

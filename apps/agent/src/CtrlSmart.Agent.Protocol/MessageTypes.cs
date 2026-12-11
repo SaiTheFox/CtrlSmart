@@ -26,6 +26,9 @@ public static class MessageTypes
     /// <summary>Any side → the others. Payload: <see cref="Messages.SessionEndPayload"/>.</summary>
     public const string SessionEnd = "session.end";
 
+    /// <summary>Viewer → agent: control on or off. Payload: <see cref="Messages.SessionControlPayload"/>.</summary>
+    public const string SessionControl = "session.control";
+
     /// <summary>Agent → viewer. Payload: <see cref="Messages.SdpPayload"/>.</summary>
     public const string SignalOffer = "signal.offer";
 
@@ -34,6 +37,21 @@ public static class MessageTypes
 
     /// <summary>Both directions. Payload: <see cref="Messages.IcePayload"/>.</summary>
     public const string SignalIce = "signal.ice";
+
+    /// <summary>Viewer → agent over the data channel. Payload: <see cref="Messages.InputMovePayload"/>.</summary>
+    public const string InputMove = "input.move";
+
+    /// <summary>Viewer → agent over the data channel. Payload: <see cref="Messages.InputButtonPayload"/>.</summary>
+    public const string InputButton = "input.button";
+
+    /// <summary>Viewer → agent over the data channel. Payload: <see cref="Messages.InputWheelPayload"/>.</summary>
+    public const string InputWheel = "input.wheel";
+
+    /// <summary>Viewer → agent over the data channel. Payload: <see cref="Messages.InputKeyPayload"/>.</summary>
+    public const string InputKey = "input.key";
+
+    /// <summary>Viewer → agent over the data channel. Payload: <see cref="Messages.InputReleasePayload"/>.</summary>
+    public const string InputRelease = "input.release";
 }
 
 /// <summary>

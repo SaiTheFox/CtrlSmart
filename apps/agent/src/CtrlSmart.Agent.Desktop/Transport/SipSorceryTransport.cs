@@ -9,13 +9,17 @@ namespace CtrlSmart.Agent.Desktop.Transport;
 
 /// <summary>
 /// <see cref="IMediaTransport"/> on SIPSorcery's <c>RTCPeerConnection</c> (ADR-0006): one
-/// send-only H.264 Baseline track, ICE servers from <c>session.request</c>.
+/// send-only H.264 Baseline track, the <c>input</c> data channel (ADR-0009), ICE servers from
+/// <c>session.request</c>.
 /// </summary>
 internal sealed partial class SipSorceryTransport : IMediaTransport
 {
     /// <summary>RTP payload type for H.264; any dynamic type works, the answer echoes it.</summary>
     private const int H264PayloadType = 96;
     private const int RtpClockRateHz = 90_000;
+
+    /// <summary>The data channel the viewer sends input on. SCTP defaults make it reliable and ordered.</summary>
+    private const string InputChannelLabel = "input";
 
     /// <summary>Baseline 3.1, packetization mode 1: what browsers expect from a WebRTC H.264 sender.</summary>
     private const string H264FormatParameters = "packetization-mode=1;profile-level-id=42e01f;level-asymmetry-allowed=1";
@@ -24,6 +28,7 @@ internal sealed partial class SipSorceryTransport : IMediaTransport
     private readonly ILogger _logger;
     private readonly TaskCompletionSource _connected = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private RTCDataChannel? _inputChannel;
 
     /// <summary>Creates the peer connection with its video track.</summary>
     public SipSorceryTransport(IEnumerable<IceServer> iceServers, ILogger logger)
@@ -41,6 +46,9 @@ internal sealed partial class SipSorceryTransport : IMediaTransport
     public event Action<IcePayload>? LocalCandidate;
 
     /// <inheritdoc />
+    public event Action<string>? InputReceived;
+
+    /// <inheritdoc />
     public event Action? KeyframeRequested;
 
     /// <inheritdoc />
@@ -52,6 +60,9 @@ internal sealed partial class SipSorceryTransport : IMediaTransport
     /// <inheritdoc />
     public async Task<string> CreateOfferAsync()
     {
+        // Created before the offer so the offer carries the data channel's (SCTP) section.
+        _inputChannel = await _peer.createDataChannel(InputChannelLabel).ConfigureAwait(false);
+        _inputChannel.onmessage += OnInputMessage;
         var offer = _peer.createOffer(null);
         await _peer.setLocalDescription(offer).ConfigureAwait(false);
         return offer.sdp;
@@ -89,6 +100,11 @@ internal sealed partial class SipSorceryTransport : IMediaTransport
         _peer.onicecandidate -= OnLocalCandidate;
         _peer.onconnectionstatechange -= OnConnectionStateChange;
         _peer.OnReceiveReport -= OnReceiveReport;
+        if (_inputChannel is not null)
+        {
+            _inputChannel.onmessage -= OnInputMessage;
+        }
+
         _peer.close();
         _peer.Dispose();
         _connected.TrySetCanceled();
@@ -97,6 +113,15 @@ internal sealed partial class SipSorceryTransport : IMediaTransport
 
     private void OnLocalCandidate(RTCIceCandidate candidate) =>
         LocalCandidate?.Invoke(IceCandidates.ToPayload(candidate.ToString(), candidate.sdpMid, candidate.sdpMLineIndex));
+
+    private void OnInputMessage(RTCDataChannel channel, DataChannelPayloadProtocols protocol, byte[] data)
+    {
+        // Input is JSON text; binary messages have no meaning here.
+        if (protocol is DataChannelPayloadProtocols.WebRTC_String or DataChannelPayloadProtocols.WebRTC_String_Empty)
+        {
+            InputReceived?.Invoke(System.Text.Encoding.UTF8.GetString(data));
+        }
+    }
 
     private void OnConnectionStateChange(RTCPeerConnectionState state)
     {

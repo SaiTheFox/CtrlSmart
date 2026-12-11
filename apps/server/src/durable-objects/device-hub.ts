@@ -256,7 +256,7 @@ export class DeviceHub extends DurableObject<Env> {
     }
   }
 
-  /** Session bookkeeping for relayed messages: start, rejection and end. */
+  /** Session bookkeeping for relayed messages: start, control, rejection and end. */
   private async afterRelay(
     message: Message,
     active: ActiveSession,
@@ -276,11 +276,34 @@ export class DeviceHub extends DurableObject<Env> {
         at: now,
         details: { display: message.payload.display },
       });
+    } else if (message.type === MESSAGE_TYPES.sessionControl) {
+      await this.recordControl(active.sessionId, message.payload.enabled, actor);
     } else if (message.type === MESSAGE_TYPES.sessionRejected) {
       await this.finishSession(active, { kind: "rejected", reason: message.payload.reason }, actor);
     } else if (message.type === MESSAGE_TYPES.sessionEnd) {
       await this.finishSession(active, { kind: "ended", reason: message.payload.reason }, actor);
     }
+  }
+
+  /**
+   * The audit flag (ADR-0009): the agent enforces control, the server records every change.
+   * Awaiting D1 lets the next message in, so a quick on/off could be logged as off/on; other
+   * messages wait until this change is written.
+   */
+  private recordControl(sessionId: string, enabled: boolean, actor: string): Promise<void> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      await auditRepo(this.env.DB).record({
+        actor,
+        action: AUDIT_ACTIONS.sessionControlChanged,
+        targetType: "remote_session",
+        targetId: sessionId,
+        at: systemClock(),
+        details: { enabled },
+      });
+      if (enabled) {
+        await remoteSessionsRepo(this.env.DB).markInputEnabled(sessionId);
+      }
+    });
   }
 
   private async onSocketGone(ws: WebSocket, code: number): Promise<void> {

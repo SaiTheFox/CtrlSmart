@@ -1,0 +1,6 @@
+{
+  "v": 1,
+  "type": "input.move",
+  "id": "e1f2a3b4-c5d6-4e7f-9a0b-1c2d3e4f5a6b",
+  "payload": { "x": 0.5, "y": 0.25 }
+}

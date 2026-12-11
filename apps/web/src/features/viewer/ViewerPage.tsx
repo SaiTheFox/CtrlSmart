@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { PATHS } from "../../app/paths";
 import buttons from "../../shared/styles/buttons.module.css";
+import { useRemoteInput } from "./input/use-remote-input";
 import { ScreenVideo } from "./ScreenVideo";
 import { StatsOverlay } from "./StatsOverlay";
 import { describeSession } from "./session-messages";
@@ -19,10 +20,14 @@ export function ViewerPage() {
   const [showStats, setShowStats] = useState(false);
   const [actualSize, setActualSize] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const stats = useConnectionStats(session.getStats, showStats && session.state.kind === "live");
   const { state } = session;
   const finished = isFinished(state);
   const display = state.kind === "live" || state.kind === "connecting" ? state.display : null;
+  const canControl = state.kind === "live" && session.inputChannel !== null;
+  const controlling = canControl && session.control;
+  useRemoteInput(video, session.inputChannel, controlling);
 
   return (
     <div className={styles.viewer}>
@@ -39,6 +44,16 @@ export function ViewerPage() {
             </button>
           ) : (
             <>
+              <button
+                type="button"
+                className={controlling ? buttons.primary : buttons.button}
+                aria-pressed={controlling}
+                disabled={!canControl}
+                title="While on, the mouse and keyboard act on the device. Click the screen to type."
+                onClick={() => session.setControl(!session.control)}
+              >
+                {controlling ? "Stop control" : "Take control"}
+              </button>
               <button
                 type="button"
                 className={buttons.button}
@@ -71,7 +86,12 @@ export function ViewerPage() {
       </header>
       <div ref={stage} className={actualSize ? styles.stageScroll : styles.stage}>
         {session.stream !== null && !finished ? (
-          <ScreenVideo stream={session.stream} actualSize={actualSize ? display : null} />
+          <ScreenVideo
+            stream={session.stream}
+            actualSize={actualSize ? display : null}
+            videoRef={video}
+            controlling={controlling}
+          />
         ) : (
           <p className={styles.placeholder}>{describeSession(state)}</p>
         )}

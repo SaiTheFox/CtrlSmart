@@ -14,5 +14,6 @@ export {
 } from "./message-types";
 export * from "./messages/agent";
 export * from "./messages/error";
+export * from "./messages/input";
 export * from "./messages/session";
 export * from "./messages/signal";

@@ -4,7 +4,12 @@ import { AGENT_HELLO_PAYLOAD, message } from "../support/messages";
 import { TestSocket } from "../support/socket";
 import { bearer, call, enrollDevice } from "../support/worker";
 
-type SessionRow = { started_at: number | null; ended_at: number | null; end_reason: string | null };
+type SessionRow = {
+  started_at: number | null;
+  ended_at: number | null;
+  end_reason: string | null;
+  input_enabled: 0 | 1;
+};
 
 async function connectAgent() {
   const device = await enrollDevice();
@@ -25,7 +30,9 @@ function openViewer(deviceId: string, ticket: string) {
 }
 
 function sessionRow(sessionId: string) {
-  return env.DB.prepare("SELECT started_at, ended_at, end_reason FROM remote_sessions WHERE id = ?")
+  return env.DB.prepare(
+    "SELECT started_at, ended_at, end_reason, input_enabled FROM remote_sessions WHERE id = ?",
+  )
     .bind(sessionId)
     .first<SessionRow>();
 }
@@ -107,6 +114,33 @@ describe("screen session signaling", () => {
     await vi.waitFor(async () =>
       expect((await sessionRow(sessionId))?.end_reason).toBe("viewer_closed"),
     );
+  });
+
+  it("relays control to the agent and records it on the session and in the audit log", async () => {
+    const { device, agent } = await connectAgent();
+    const { sessionId, ticket } = await createSession(device.deviceId);
+    const viewer = await openViewer(device.deviceId, ticket);
+    await agent.next("session.request");
+    expect((await sessionRow(sessionId))?.input_enabled).toBe(0);
+
+    viewer.send(message("session.control", { enabled: true }, sessionId));
+    expect((await agent.next("session.control")).payload.enabled).toBe(true);
+    viewer.send(message("session.control", { enabled: false }, sessionId));
+    expect((await agent.next("session.control")).payload.enabled).toBe(false);
+
+    // Switching control off again keeps the flag: it records that control was used at all.
+    await vi.waitFor(async () => {
+      const { results } = await env.DB.prepare(
+        "SELECT details_json FROM audit_events WHERE action = 'session.control_changed' AND target_id = ? ORDER BY rowid",
+      )
+        .bind(sessionId)
+        .all<{ details_json: string }>();
+      expect(results.map((row) => JSON.parse(row.details_json))).toEqual([
+        { enabled: true },
+        { enabled: false },
+      ]);
+    });
+    expect((await sessionRow(sessionId))?.input_enabled).toBe(1);
   });
 
   it("accepts each ticket once", async () => {

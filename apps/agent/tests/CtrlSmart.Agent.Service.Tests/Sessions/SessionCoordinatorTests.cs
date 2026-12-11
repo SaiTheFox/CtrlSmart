@@ -69,6 +69,18 @@ public sealed class SessionCoordinatorTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ServerControl_IsForwardedToTheHelper()
+    {
+        Assert.Contains(MessageTypes.SessionControl, _coordinator.MessageTypes);
+        await StartLiveSessionAsync();
+
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Control(SessionId, enabled: true)), Token);
+
+        var forwarded = await _helper.NextToHelperAsync();
+        Assert.Equal(new SessionControlPayload(Enabled: true), forwarded.Payload);
+    }
+
+    [Fact]
     public async Task SignalForAnotherSession_IsIgnored()
     {
         await StartLiveSessionAsync();

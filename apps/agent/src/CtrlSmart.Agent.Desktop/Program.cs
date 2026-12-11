@@ -1,5 +1,6 @@
 using CtrlSmart.Agent.Core.Ipc;
 using CtrlSmart.Agent.Core.Logging;
+using CtrlSmart.Agent.Desktop.Input;
 using CtrlSmart.Agent.Desktop.Ipc;
 using CtrlSmart.Agent.Desktop.Session;
 using CtrlSmart.Agent.Desktop.Streaming;
@@ -29,7 +30,8 @@ try
     var parts = new SessionParts(
         ShowIndicator: async (text, cancellationToken) => await SessionIndicatorWindow.ShowAsync(text, cancellationToken),
         CreateStreamer: () => ScreenStreamer.ForPrimaryDisplay(loggerFactory.CreateLogger<ScreenStreamer>()),
-        CreateTransport: iceServers => new SipSorceryTransport(iceServers, loggerFactory.CreateLogger<SipSorceryTransport>()));
+        CreateTransport: iceServers => new SipSorceryTransport(iceServers, loggerFactory.CreateLogger<SipSorceryTransport>()),
+        Injector: new WindowsInputInjector());
     var session = new ScreenSession(commandLine.SessionId, pipe, parts, SessionTimeouts.Default, logger);
     return await session.RunAsync(CancellationToken.None) ? ExitOk : ExitFailed;
 }

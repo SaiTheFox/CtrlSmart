@@ -22,7 +22,8 @@ src/
     enrollment/         Create, list and revoke enrollment tokens
     viewer/             Live screen (/devices/:id/view): one session state machine the page renders from,
                         signaling-client (WebSocket only), peer-connection (RTCPeerConnection only),
-                        wired by use-remote-session; stats overlay from getStats()
+                        wired by use-remote-session; stats overlay from getStats();
+                        input/ sends mouse and keyboard over the agent's data channel while control is on
   shared/
     api/                apiRequest (validates every response against packages/protocol), ApiError, query client
     format/             Display formatting (relative time)

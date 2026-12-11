@@ -24,6 +24,7 @@ internal sealed partial class SessionCoordinator(
     [
         Protocol.MessageTypes.SessionRequest,
         Protocol.MessageTypes.SessionEnd,
+        Protocol.MessageTypes.SessionControl,
         Protocol.MessageTypes.SignalAnswer,
         Protocol.MessageTypes.SignalIce,
     ];

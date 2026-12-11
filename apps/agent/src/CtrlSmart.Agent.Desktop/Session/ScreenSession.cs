@@ -1,10 +1,12 @@
 using System.Threading.Channels;
 using CtrlSmart.Agent.Core.Ipc;
+using CtrlSmart.Agent.Desktop.Input;
 using CtrlSmart.Agent.Desktop.Ipc;
 using CtrlSmart.Agent.Desktop.Streaming;
 using CtrlSmart.Agent.Desktop.Transport;
 using CtrlSmart.Agent.Protocol;
 using CtrlSmart.Agent.Protocol.Messages;
+using CtrlSmart.Agent.Windows.Indicator;
 using Microsoft.Extensions.Logging;
 
 namespace CtrlSmart.Agent.Desktop.Session;
@@ -13,15 +15,18 @@ namespace CtrlSmart.Agent.Desktop.Session;
 /// <param name="ShowIndicator">Shows the "being viewed" notice with the given text; disposing hides it.</param>
 /// <param name="CreateStreamer">Opens the display and the encoder.</param>
 /// <param name="CreateTransport">Creates the peer connection with the given ICE servers.</param>
+/// <param name="Injector">Puts the viewer's input on the desktop once control is on.</param>
 internal sealed record SessionParts(
-    Func<string, CancellationToken, Task<IDisposable>> ShowIndicator,
+    Func<string, CancellationToken, Task<ISessionIndicator>> ShowIndicator,
     Func<IScreenStreamer> CreateStreamer,
-    Func<IReadOnlyList<IceServer>, IMediaTransport> CreateTransport);
+    Func<IReadOnlyList<IceServer>, IMediaTransport> CreateTransport,
+    IInputInjector Injector);
 
 /// <summary>
 /// The helper's whole job for one session (brief §8.3): read <c>session.request</c>, show the
 /// indicator, open the screen, report <c>ipc.ready</c>, offer, and stream once connected, until
-/// the service ends the session or something fails. Before <c>ipc.ready</c> a failure just exits
+/// the service ends the session or something fails. The viewer's input is applied while the
+/// service says control is on (ADR-0009). Before <c>ipc.ready</c> a failure just exits
 /// (the service reports <c>helper_failed</c>); after it, the helper reports <c>session.end</c>.
 /// </summary>
 internal sealed partial class ScreenSession(
@@ -39,20 +44,25 @@ internal sealed partial class ScreenSession(
             return false;
         }
 
-        var technician = request.Technician;
         using var indicator = await parts.ShowIndicator(
-            $"{technician.DisplayName} ({technician.Email}) is viewing this screen", cancellationToken).ConfigureAwait(false);
+            SessionControl.IndicatorText(request.Technician, controlling: false), cancellationToken).ConfigureAwait(false);
         using var streamer = parts.CreateStreamer();
+
+        // Declared before the transport so it is disposed after it: no input can arrive once it
+        // has released whatever the viewer was holding.
+        using var input = new RemoteInput(parts.Injector, logger);
         using var transport = parts.CreateTransport(request.IceServers);
+        transport.InputReceived += input.Apply;
         await pipe.SendAsync(IpcMessages.WriteReady(sessionId, streamer.OutputSize), cancellationToken).ConfigureAwait(false);
         LogReady(logger, sessionId, streamer.OutputSize.Width, streamer.OutputSize.Height);
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        await RunConnectedAsync(streamer, transport, stop).ConfigureAwait(false);
+        await RunConnectedAsync(streamer, transport, new SessionControl(input, indicator, request.Technician), stop).ConfigureAwait(false);
         return true;
     }
 
-    private async Task RunConnectedAsync(IScreenStreamer streamer, IMediaTransport transport, CancellationTokenSource stop)
+    private async Task RunConnectedAsync(
+        IScreenStreamer streamer, IMediaTransport transport, SessionControl control, CancellationTokenSource stop)
     {
         var candidates = Channel.CreateUnbounded<IcePayload>();
         transport.LocalCandidate += candidate => candidates.Writer.TryWrite(candidate);
@@ -63,7 +73,7 @@ internal sealed partial class ScreenSession(
         // Candidates found while the offer was being written wait in the channel, so the viewer
         // always gets the offer first.
         var sendCandidates = SendCandidatesAsync(candidates.Reader, stop.Token);
-        var inbound = ReceiveSignalingAsync(transport, stop.Token);
+        var inbound = ReceiveSignalingAsync(transport, control, stop.Token);
         var media = StreamWhenConnectedAsync(streamer, transport, stop.Token);
 
         if (await Task.WhenAny(inbound, media).ConfigureAwait(false) == media
@@ -103,7 +113,7 @@ internal sealed partial class ScreenSession(
     }
 
     /// <summary>Applies the service's messages until it ends the session or goes away. Returns no reason: the other side already knows.</summary>
-    private async Task<string?> ReceiveSignalingAsync(IMediaTransport transport, CancellationToken cancellationToken)
+    private async Task<string?> ReceiveSignalingAsync(IMediaTransport transport, SessionControl control, CancellationToken cancellationToken)
     {
         while (await pipe.ReceiveAsync(cancellationToken).ConfigureAwait(false) is { } frame)
         {
@@ -121,6 +131,9 @@ internal sealed partial class ScreenSession(
                     break;
                 case IcePayload candidate:
                     transport.AddRemoteCandidate(candidate);
+                    break;
+                case SessionControlPayload switched:
+                    control.Apply(switched.Enabled);
                     break;
                 case SessionEndPayload end:
                     LogEndedByServer(logger, sessionId, end.Reason);

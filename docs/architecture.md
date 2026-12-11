@@ -41,7 +41,7 @@ Living document. It started as a copy of §3 of `docs/project-brief.md` and must
 | **DeviceHub DO** (`apps/server`) | Cloudflare, one instance per device | Holds the agent's WebSocket, tracks presence, relays signaling between viewer and agent |
 | **D1** | Cloudflare | Devices, enrollment tokens, remote sessions, audit events |
 | **Agent Service** (`apps/agent`) | Endpoint, Windows service as LocalSystem in Session 0 | Enrollment, persistent server connection, launches and supervises the Desktop helper |
-| **Agent Desktop helper** (`apps/agent`) | Endpoint, launched per session into the user's session as SYSTEM | Screen capture, encoding, WebRTC peer, session indicator (and input in M4) |
+| **Agent Desktop helper** (`apps/agent`) | Endpoint, launched per session into the user's session as SYSTEM | Screen capture, encoding, WebRTC peer, session indicator, remote input (`SendInput`) |
 
 ## Key flows
 
@@ -100,13 +100,14 @@ DNS for `ctrlsmart.com` is already hosted on Cloudflare, so the Worker custom do
 | Piece | State | Since |
 |---|---|---|
 | Monorepo, tooling, CI | In place | M0 |
-| `packages/protocol`: envelope, all M2/M3 messages and HTTP contracts, fixtures | In place | M0, M2 |
+| `packages/protocol`: envelope, all M2–M4 messages and HTTP contracts, fixtures | In place | M0, M2, M4 |
 | Worker: Hono app, uniform errors, redacting logger, Access JWT verification, host split, enrollment and session APIs | In place | M0, M2 |
-| D1: devices, enrollment tokens, remote sessions, audit events | In place | M0, M2 |
+| D1: devices, enrollment tokens, remote sessions (with the input-enabled flag), audit events | In place | M0, M2, M4 |
 | DeviceHub: agent socket with hibernation, presence and heartbeat alarm, single-use viewer tickets, one session per device, signaling relay | In place | M2, M3 |
-| Dashboard: device list, enrollment tokens, live viewer with stats | In place | M2, M3 |
+| Dashboard: device list, enrollment tokens, live viewer with stats and the control toggle | In place | M2, M3, M4 |
 | Agent service: enrollment, protected credentials, server connection with backoff, helper launch and supervision | In place | M2, M3 |
 | Desktop helper: DXGI capture, GPU NV12 conversion and scaling, Media Foundation H.264, SIPSorcery peer, session indicator | In place | M3 |
+| Remote input: `input` data channel, server-recorded control switch, `SendInput` mouse and scan-code keyboard (ADR-0009) | In place | M4 |
 | Deployed to `app.`/`agent.ctrlsmart.com` | Not yet: see `docs/runbooks/deploy.md` | |
 | Screen viewing measured on a 4-core endpoint (ADR-0006) | Not yet | |
 

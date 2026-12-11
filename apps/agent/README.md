@@ -59,12 +59,12 @@ Install as a real service with `scripts/install-dev.ps1`: see [docs/runbooks/age
 | Device credentials | `C:\ProgramData\CtrlSmart\credentials.bin`: SYSTEM-only access list + DPAPI LocalMachine (ADR-0007) |
 | Logs | `C:\ProgramData\CtrlSmart\logs\`: `service-yyyyMMdd.log`, and `desktop-yyyyMMdd.log` from the helper (JSON lines, daily, 7 days kept, 10 MB cap per file). The helper logs every 10 s how many images changed and the fps and bitrate it sent. |
 
-## Known limitations of the first objective
+## Known limitations
 
 - Primary monitor only.
 - Console session only (no RDP sessions).
 - Requires a signed-in user. No login screen, no UAC prompts.
-- View only. No input.
+- Remote input reaches only the normal desktop: not UAC prompts, the lock screen or the sign-in screen (secure desktop, M5), and Ctrl+Alt+Del cannot be sent. In dev mode, Windows also blocks input to elevated windows (ADR-0009).
 - STUN only. Fails behind symmetric NAT or strict firewalls until TURN arrives in M5.
 - The remote mouse pointer is not drawn: Desktop Duplication frames do not include it (ADR-0006).
 - A locked workstation, the sign-in screen and UAC prompts are not shown (secure desktop, M5).

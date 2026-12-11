@@ -3,7 +3,15 @@ import { type Envelope, envelopeSchema } from "./envelope";
 import { agentHelloMessageSchema, serverWelcomeMessageSchema } from "./messages/agent";
 import { errorMessageSchema } from "./messages/error";
 import {
+  inputButtonMessageSchema,
+  inputKeyMessageSchema,
+  inputMoveMessageSchema,
+  inputReleaseMessageSchema,
+  inputWheelMessageSchema,
+} from "./messages/input";
+import {
   sessionAcceptedMessageSchema,
+  sessionControlMessageSchema,
   sessionEndMessageSchema,
   sessionRejectedMessageSchema,
   sessionRequestMessageSchema,
@@ -23,9 +31,15 @@ export const messageSchema = z.discriminatedUnion("type", [
   sessionAcceptedMessageSchema,
   sessionRejectedMessageSchema,
   sessionEndMessageSchema,
+  sessionControlMessageSchema,
   signalOfferMessageSchema,
   signalAnswerMessageSchema,
   signalIceMessageSchema,
+  inputMoveMessageSchema,
+  inputButtonMessageSchema,
+  inputWheelMessageSchema,
+  inputKeyMessageSchema,
+  inputReleaseMessageSchema,
 ]);
 
 export type Message = z.infer<typeof messageSchema>;

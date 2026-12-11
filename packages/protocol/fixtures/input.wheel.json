@@ -1,0 +1,6 @@
+{
+  "v": 1,
+  "type": "input.wheel",
+  "id": "a3b4c5d6-e7f8-4a9b-9c2d-3e4f5a6b7c8d",
+  "payload": { "dx": 0, "dy": 120 }
+}

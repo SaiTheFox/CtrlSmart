@@ -59,6 +59,14 @@ export const sessionEndPayloadSchema = z.object({
   reason: z.enum(SESSION_END_REASONS),
 });
 
+/**
+ * Viewer → server → agent: switch remote control on or off (ADR-0009). Every session starts
+ * view-only. The server records it; the agent applies input only while it is on.
+ */
+export const sessionControlPayloadSchema = z.object({
+  enabled: z.boolean(),
+});
+
 export const sessionRequestMessageSchema = sessionEnvelopeSchema.extend({
   type: z.literal(MESSAGE_TYPES.sessionRequest),
   payload: sessionRequestPayloadSchema,
@@ -76,6 +84,11 @@ export const sessionEndMessageSchema = sessionEnvelopeSchema.extend({
   payload: sessionEndPayloadSchema,
 });
 
+export const sessionControlMessageSchema = sessionEnvelopeSchema.extend({
+  type: z.literal(MESSAGE_TYPES.sessionControl),
+  payload: sessionControlPayloadSchema,
+});
+
 export type IceServer = z.infer<typeof iceServerSchema>;
 export type Technician = z.infer<typeof technicianSchema>;
 export type SessionRejectedReason = (typeof SESSION_REJECTED_REASONS)[number];
@@ -84,3 +97,5 @@ export type SessionRequestMessage = z.infer<typeof sessionRequestMessageSchema>;
 export type SessionAcceptedMessage = z.infer<typeof sessionAcceptedMessageSchema>;
 export type SessionRejectedMessage = z.infer<typeof sessionRejectedMessageSchema>;
 export type SessionEndMessage = z.infer<typeof sessionEndMessageSchema>;
+export type SessionControlPayload = z.infer<typeof sessionControlPayloadSchema>;
+export type SessionControlMessage = z.infer<typeof sessionControlMessageSchema>;

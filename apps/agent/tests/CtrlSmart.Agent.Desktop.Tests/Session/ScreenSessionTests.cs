@@ -2,6 +2,7 @@ using CtrlSmart.Agent.Core.Ipc;
 using CtrlSmart.Agent.Desktop.Session;
 using CtrlSmart.Agent.Protocol;
 using CtrlSmart.Agent.Protocol.Messages;
+using CtrlSmart.Agent.Windows.Indicator;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CtrlSmart.Agent.Desktop.Tests.Session;
@@ -16,6 +17,7 @@ public sealed class ScreenSessionTests : IDisposable
     private readonly FakeTransport _transport = new();
     private readonly FakeStreamer _streamer = new();
     private readonly FakeIndicator _indicator = new();
+    private readonly RecordingInjector _injector = new();
     private readonly ScreenSession _session;
 
     public ScreenSessionTests()
@@ -24,10 +26,11 @@ public sealed class ScreenSessionTests : IDisposable
             ShowIndicator: (text, _) =>
             {
                 _indicator.Text = text;
-                return Task.FromResult<IDisposable>(_indicator);
+                return Task.FromResult<ISessionIndicator>(_indicator);
             },
             CreateStreamer: () => _streamer,
-            CreateTransport: _ => _transport);
+            CreateTransport: _ => _transport,
+            Injector: _injector);
         _session = new ScreenSession(SessionId, _pipe, parts, FastTimeouts, NullLogger.Instance);
     }
 
@@ -98,6 +101,38 @@ public sealed class ScreenSessionTests : IDisposable
         Assert.False(_pipe.HasPending);
         Assert.True(_transport.Disposed);
         Assert.True(_indicator.Hidden);
+    }
+
+    [Fact]
+    public async Task Control_GatesInputAndUpdatesTheIndicator()
+    {
+        var run = await StartLiveAsync();
+        _transport.ReceiveInput(Input(MessageTypes.InputKey, """{"code":"KeyA","pressed":true}"""));
+
+        _pipe.ServiceSends(Frame(MessageTypes.SessionControl, new SessionControlPayload(true), ProtocolJsonContext.Default.SessionControlPayload));
+        await WaitUntilAsync(() => _indicator.Text == "Tech (tech@example.com) is controlling this screen");
+        _transport.ReceiveInput(Input(MessageTypes.InputKey, """{"code":"KeyB","pressed":true}"""));
+        _pipe.ServiceSends(Frame(MessageTypes.SessionControl, new SessionControlPayload(false), ProtocolJsonContext.Default.SessionControlPayload));
+        await WaitUntilAsync(() => _indicator.Text == "Tech (tech@example.com) is viewing this screen");
+
+        // KeyA arrived before control was on and was ignored; KeyB was released when control went off.
+        Assert.Equal(["key 30 down", "key 30 up"], _injector.Calls);
+        _pipe.ServiceCloses();
+        await run.WaitAsync(Wait.Timeout, Token);
+    }
+
+    [Fact]
+    public async Task SessionEnds_ReleasesWhateverTheViewerHeld()
+    {
+        var run = await StartLiveAsync();
+        _pipe.ServiceSends(Frame(MessageTypes.SessionControl, new SessionControlPayload(true), ProtocolJsonContext.Default.SessionControlPayload));
+        await WaitUntilAsync(() => _indicator.Text!.Contains("controlling", StringComparison.Ordinal));
+        _transport.ReceiveInput(Input(MessageTypes.InputButton, """{"button":"left","pressed":true}"""));
+
+        _pipe.ServiceCloses();
+        await run.WaitAsync(Wait.Timeout, Token);
+
+        Assert.Equal(["Left down", "Left up"], _injector.Calls);
     }
 
     [Fact]
@@ -179,6 +214,19 @@ public sealed class ScreenSessionTests : IDisposable
         await _pipe.NextToServiceAsync();
         await _pipe.NextToServiceAsync();
         return run;
+    }
+
+    private static string Input(string type, string payloadJson) =>
+        $$"""{"v":1,"type":"{{type}}","id":"{{Guid.NewGuid()}}","payload":{{payloadJson}}}""";
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow + Wait.Timeout;
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "Timed out waiting for the condition.");
+            await Task.Delay(10, Token);
+        }
     }
 
     private static string Frame<TPayload>(

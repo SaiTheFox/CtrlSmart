@@ -1,9 +1,12 @@
 using System.Threading.Channels;
+using CtrlSmart.Agent.Desktop.Input;
 using CtrlSmart.Agent.Desktop.Ipc;
 using CtrlSmart.Agent.Desktop.Streaming;
 using CtrlSmart.Agent.Desktop.Transport;
 using CtrlSmart.Agent.Protocol;
 using CtrlSmart.Agent.Protocol.Messages;
+using CtrlSmart.Agent.Windows.Indicator;
+using CtrlSmart.Agent.Windows.Input;
 
 namespace CtrlSmart.Agent.Desktop.Tests.Session;
 
@@ -45,6 +48,8 @@ internal sealed class FakeTransport : IMediaTransport
     private readonly TaskCompletionSource _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public event Action<IcePayload>? LocalCandidate;
+
+    public event Action<string>? InputReceived;
 
     public event Action? KeyframeRequested;
 
@@ -94,6 +99,8 @@ internal sealed class FakeTransport : IMediaTransport
     public void RaiseCandidate(IcePayload candidate) => LocalCandidate?.Invoke(candidate);
 
     public void RaiseKeyframeRequest() => KeyframeRequested?.Invoke();
+
+    public void ReceiveInput(string frame) => InputReceived?.Invoke(frame);
 }
 
 internal sealed class FakeStreamer : IScreenStreamer
@@ -117,11 +124,55 @@ internal sealed class FakeStreamer : IScreenStreamer
     }
 }
 
-internal sealed class FakeIndicator : IDisposable
+internal sealed class FakeIndicator : ISessionIndicator
 {
     public string? Text { get; set; }
 
     public bool Hidden { get; private set; }
 
+    public void SetMessage(string message) => Text = message;
+
     public void Dispose() => Hidden = true;
+}
+
+/// <summary>Records what would have been injected; can be told to fail like a secure desktop.</summary>
+internal sealed class RecordingInjector : IInputInjector
+{
+    private readonly Lock _gate = new();
+    private readonly List<string> _calls = [];
+
+    public bool Refuse { get; set; }
+
+    public IReadOnlyList<string> Calls
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _calls];
+            }
+        }
+    }
+
+    public void MoveTo(double x, double y) => Record($"move {x} {y}");
+
+    public void Button(PointerButton button, bool pressed) => Record($"{button} {(pressed ? "down" : "up")}");
+
+    public void Wheel(int right, int down) => Record($"wheel {right} {down}");
+
+    public void Key(KeyScanCode key, bool pressed) =>
+        Record($"key {key.Code:X2}{(key.Extended ? "e" : string.Empty)} {(pressed ? "down" : "up")}");
+
+    private void Record(string call)
+    {
+        if (Refuse)
+        {
+            throw new System.ComponentModel.Win32Exception(5, "Access is denied.");
+        }
+
+        lock (_gate)
+        {
+            _calls.Add(call);
+        }
+    }
 }

@@ -13,7 +13,7 @@ namespace CtrlSmart.Agent.Windows.Indicator;
 /// of the primary screen, excluded from screen capture so the viewer never sees it. It runs on
 /// its own thread with its own message loop. One per process.
 /// </summary>
-public sealed class SessionIndicatorWindow : IDisposable
+public sealed class SessionIndicatorWindow : ISessionIndicator
 {
     private const string WindowClassName = "CtrlSmart.SessionIndicator";
     private const int WidthPixels = 460;
@@ -50,6 +50,17 @@ public sealed class SessionIndicatorWindow : IDisposable
         indicator._thread.Start();
         indicator._window = await indicator._created.Task.WaitAsync(StartTimeout, cancellationToken).ConfigureAwait(false);
         return indicator;
+    }
+
+    /// <inheritdoc />
+    public void SetMessage(string message)
+    {
+        Volatile.Write(ref _message, message);
+        if (!_window.IsNull)
+        {
+            // Repainted on the window's own thread, which reads the new text.
+            PInvoke.InvalidateRect(_window, (RECT?)null, bErase: true);
+        }
     }
 
     /// <summary>Closes the window and ends its thread.</summary>
@@ -166,12 +177,13 @@ public sealed class SessionIndicatorWindow : IDisposable
             PInvoke.SetTextColor(context, Foreground);
             PInvoke.SetBkMode(context, BACKGROUND_MODE.TRANSPARENT);
             var bounds = new RECT { left = 0, top = 0, right = WidthPixels, bottom = HeightPixels };
-            fixed (char* text = _message)
+            var message = Volatile.Read(ref _message);
+            fixed (char* text = message)
             {
                 PInvoke.DrawText(
                     context,
                     text,
-                    _message.Length,
+                    message.Length,
                     ref bounds,
                     DRAW_TEXT_FORMAT.DT_CENTER | DRAW_TEXT_FORMAT.DT_VCENTER | DRAW_TEXT_FORMAT.DT_SINGLELINE | DRAW_TEXT_FORMAT.DT_END_ELLIPSIS);
             }

@@ -14,6 +14,7 @@ import { SignalingClient, signalUrl } from "./signaling-client";
 type SessionCallbacks = {
   dispatch: (event: SessionEvent) => void;
   setStream: (stream: MediaStream | null) => void;
+  setInputChannel: (channel: RTCDataChannel | null) => void;
 };
 
 /** A session past the HTTP request: the signaling socket and peer connection. */
@@ -21,16 +22,21 @@ type OpenSession = {
   /** Tells the agent the viewer is leaving and tears everything down. */
   leave: () => void;
   getStats: () => Promise<RTCStatsReport>;
+  /** Asks the agent, through the server (which records it), to accept or ignore input. */
+  setControl: (enabled: boolean) => void;
 };
 
 /**
  * One remote screen session for `deviceId` (brief §9.2): owns the state machine and wires
- * the API request, the signaling client and the peer connection together. Leaving the page
- * (unmount, tab close) ends the session.
+ * the API request, the signaling client and the peer connection together. Every session starts
+ * view-only; `setControl` switches remote control (ADR-0009). Leaving the page (unmount, tab
+ * close) ends the session.
  */
 export function useRemoteSession(deviceId: string) {
   const [state, dispatch] = useReducer(sessionReducer, INITIAL_SESSION_STATE);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [inputChannel, setInputChannel] = useState<RTCDataChannel | null>(null);
+  const [control, setControlState] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const open = useRef<OpenSession | null>(null);
 
@@ -38,9 +44,12 @@ export function useRemoteSession(deviceId: string) {
   useEffect(() => {
     const abort = new AbortController();
     dispatch({ type: "start" });
-    void startSession(deviceId, { dispatch, setStream }, abort.signal).then((session) => {
-      open.current = session;
-    });
+    setControlState(false);
+    void startSession(deviceId, { dispatch, setStream, setInputChannel }, abort.signal).then(
+      (session) => {
+        open.current = session;
+      },
+    );
     const leave = () => open.current?.leave();
     window.addEventListener("pagehide", leave);
     return () => {
@@ -49,6 +58,7 @@ export function useRemoteSession(deviceId: string) {
       leave();
       open.current = null;
       setStream(null);
+      setInputChannel(null);
     };
   }, [deviceId, attempt]);
 
@@ -58,8 +68,12 @@ export function useRemoteSession(deviceId: string) {
   }, []);
   const reconnect = useCallback(() => setAttempt((count) => count + 1), []);
   const getStats = useCallback(() => open.current?.getStats() ?? Promise.resolve(null), []);
+  const setControl = useCallback((enabled: boolean) => {
+    open.current?.setControl(enabled);
+    setControlState(enabled);
+  }, []);
 
-  return { state, stream, disconnect, reconnect, getStats };
+  return { state, stream, inputChannel, control, setControl, disconnect, reconnect, getStats };
 }
 
 async function startSession(
@@ -98,6 +112,7 @@ function connect(
       finished = true;
       signaling.close();
       peer.close();
+      callbacks.setInputChannel(null);
     }
   };
   const endWith = (reason: "viewer_closed" | "error") => {
@@ -110,6 +125,7 @@ function connect(
     onLocalCandidate: (candidate) =>
       signaling.send({ type: MESSAGE_TYPES.signalIce, payload: candidate }),
     onStream: callbacks.setStream,
+    onInputChannel: callbacks.setInputChannel,
     onConnectionStateChange: (connectionState) => {
       if (connectionState === "connected") {
         callbacks.dispatch({ type: "media_connected" });
@@ -131,7 +147,12 @@ function connect(
       },
     },
   );
-  return { leave: () => endWith("viewer_closed"), getStats: () => peer.getStats() };
+  return {
+    leave: () => endWith("viewer_closed"),
+    getStats: () => peer.getStats(),
+    setControl: (enabled) =>
+      signaling.send({ type: MESSAGE_TYPES.sessionControl, payload: { enabled } }),
+  };
 }
 
 type MessageContext = {

@@ -26,6 +26,11 @@ export function remoteSessionsRepo(db: D1Database) {
         .run();
     },
 
+    /** Records that the technician switched remote control on at least once (ADR-0009). */
+    async markInputEnabled(id: string): Promise<void> {
+      await db.prepare("UPDATE remote_sessions SET input_enabled = 1 WHERE id = ?").bind(id).run();
+    },
+
     /** Idempotent: only the first end is recorded. */
     async markEnded(id: string, now: number, endReason: string): Promise<void> {
       await db
@@ -39,7 +44,8 @@ export function remoteSessionsRepo(db: D1Database) {
     async findById(id: string) {
       return db
         .prepare(
-          `SELECT id, device_id, technician_email, requested_at, started_at, ended_at, end_reason
+          `SELECT id, device_id, technician_email, requested_at, started_at, ended_at, end_reason,
+                  input_enabled
            FROM remote_sessions WHERE id = ?`,
         )
         .bind(id)
@@ -51,6 +57,7 @@ export function remoteSessionsRepo(db: D1Database) {
           started_at: number | null;
           ended_at: number | null;
           end_reason: string | null;
+          input_enabled: 0 | 1;
         }>();
     },
   };

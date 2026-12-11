@@ -30,7 +30,10 @@ const VIEWER_RELAYED: ReadonlySet<MessageType> = new Set([
   MESSAGE_TYPES.signalAnswer,
   MESSAGE_TYPES.signalIce,
   MESSAGE_TYPES.sessionEnd,
+  MESSAGE_TYPES.sessionControl,
 ]);
+// `input.*` is in neither list on purpose: input travels peer to peer over the data channel
+// (ADR-0009), so the same messages arriving over a WebSocket are dropped.
 
 /**
  * Relay rules (brief §7.3): messages only cross between the agent and the viewer
