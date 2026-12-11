@@ -52,10 +52,10 @@ The two `custom_domain` routes create the DNS records for `app.` and `agent.` on
 
 ## 5. Set the viewer-ticket secret (once)
 
-Generate 32 random bytes and store them as the secret; wrangler prompts for the value:
+Generate 32 random bytes and store them as the secret; wrangler prompts for the value. This form works in both Windows PowerShell 5.1 and PowerShell 7:
 
 ```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
 
 ```powershell
