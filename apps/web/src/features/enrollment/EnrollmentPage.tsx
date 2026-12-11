@@ -2,9 +2,11 @@ import type { CreateEnrollmentTokenResponse, EnrollmentTokenSummary } from "@ctr
 import { useState } from "react";
 import { errorMessage } from "../../shared/api/api-error";
 import page from "../../shared/styles/page.module.css";
+import { AgentInstallerPanel } from "./AgentInstallerPanel";
 import { CreateTokenForm } from "./CreateTokenForm";
 import { NewTokenPanel } from "./NewTokenPanel";
 import { TokenTable } from "./TokenTable";
+import { useAgentInstaller } from "./use-agent-installer";
 import {
   useCreateEnrollmentToken,
   useEnrollmentTokens,
@@ -16,6 +18,7 @@ export function EnrollmentPage() {
   const tokens = useEnrollmentTokens();
   const create = useCreateEnrollmentToken();
   const revoke = useRevokeEnrollmentToken();
+  const installer = useAgentInstaller();
   const [created, setCreated] = useState<CreateEnrollmentTokenResponse | null>(null);
 
   function handleRevoke(token: EnrollmentTokenSummary) {
@@ -29,6 +32,7 @@ export function EnrollmentPage() {
       <h1 id="enrollment-heading" className={page.heading}>
         Enrollment
       </h1>
+      <AgentInstallerPanel installer={installer.data} failed={installer.isError} />
       {created === null ? (
         <CreateTokenForm
           isCreating={create.isPending}
@@ -38,6 +42,7 @@ export function EnrollmentPage() {
         <NewTokenPanel
           label={created.token.label}
           plaintext={created.plaintext}
+          installer={installer.data}
           onDismiss={() => setCreated(null)}
         />
       )}

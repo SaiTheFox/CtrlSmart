@@ -1,0 +1,7 @@
+<Project>
+  <!-- The installer is a WiX project, not .NET code. This file stops the agent's
+       Directory.Build.props (target framework, analyzers, lock files) from applying here. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

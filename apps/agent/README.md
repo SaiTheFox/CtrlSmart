@@ -35,7 +35,7 @@ dotnet build; dotnet run --project src/CtrlSmart.Agent.Service -- --dev-data-dir
 
 In this mode the helper runs as you, in your own session, and its pipe admits only you (ADR-0008). Then press **View** on the device in the dashboard.
 
-Install as a real service with `scripts/install-dev.ps1`: see [docs/runbooks/agent-dev-install.md](../../docs/runbooks/agent-dev-install.md). Use a test machine: Defender/SmartScreen flag unsigned remote-access binaries.
+Install as a real service with the MSI, built by `scripts/build-msi.ps1` and downloaded from the dashboard: see [docs/runbooks/agent-installer.md](../../docs/runbooks/agent-installer.md). From a clone of the repository, `scripts/install-dev.ps1` does the same without an MSI: see [docs/runbooks/agent-dev-install.md](../../docs/runbooks/agent-dev-install.md). Use a test machine: Defender/SmartScreen flag unsigned remote-access binaries.
 
 ## Projects
 
@@ -48,7 +48,7 @@ Install as a real service with `scripts/install-dev.ps1`: see [docs/runbooks/age
 | `CtrlSmart.Agent.Desktop` | The per-session helper: capture (`Capture/`), NV12 conversion and H.264 encoding (`Video/`), the WebRTC peer (`Transport/`), the frame loop (`Streaming/`), the pipe client (`Ipc/`) and the session flow (`Session/`) | Core, Windows, Protocol |
 | `tests/*` | xUnit tests. `Protocol.Tests` reads `packages/protocol/fixtures/*.json` | the project under test |
 
-`scripts/` holds the dev install scripts. The M1 spike was deleted after M3; it is in the history at commit 045d3c3. Publishing writes to `artifacts/` (gitignored).
+`scripts/` holds the install scripts and the MSI build (`build-msi.ps1`); `installer/` is the WiX project (ADR-0010), kept out of the solution. The M1 spike was deleted after M3; it is in the history at commit 045d3c3. Publishing writes to `artifacts/` (gitignored).
 
 ## Files on the endpoint
 

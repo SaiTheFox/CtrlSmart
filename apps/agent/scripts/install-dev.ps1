@@ -36,22 +36,13 @@ $ErrorActionPreference = 'Stop'
 # Must match ServiceIdentity.Name in CtrlSmart.Agent.Service.
 $ServiceName = 'CtrlSmartAgent'
 $InstallDirectory = Join-Path $env:ProgramFiles 'CtrlSmart\Agent'
-$AgentRoot = Split-Path -Parent $PSScriptRoot
-$PublishRoot = Join-Path $AgentRoot 'artifacts\publish'
+$PublishRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts\publish'
 
 # Exit codes of `CtrlSmart.Agent.Service.exe enroll` (EnrollCommandRunner.ExitCodes).
 $EnrollExitEnrolled = 0
 $EnrollExitAlreadyEnrolled = 3
 
-function Publish-AgentProject([string] $Project, [string] $Output) {
-    Write-Host "Publishing $Project..."
-    & dotnet publish (Join-Path $AgentRoot "src\$Project") -c Release -r win-x64 --self-contained `
-        -p:PublishSingleFile=true -o $Output --nologo -v quiet
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish $Project failed with exit code $LASTEXITCODE." }
-}
-
-Publish-AgentProject 'CtrlSmart.Agent.Service' (Join-Path $PublishRoot 'service')
-Publish-AgentProject 'CtrlSmart.Agent.Desktop' (Join-Path $PublishRoot 'desktop')
+& (Join-Path $PSScriptRoot 'publish-agent.ps1')
 
 $existing = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
 if ($existing -and $existing.Status -ne 'Stopped') {

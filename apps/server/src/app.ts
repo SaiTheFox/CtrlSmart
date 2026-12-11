@@ -4,6 +4,7 @@ import type { Env } from "./env";
 import { AppError, errorBody } from "./lib/errors";
 import { createLogger } from "./lib/logger";
 import { agentRoutes } from "./routes/agent";
+import { agentInstallerRoutes } from "./routes/agent-installer";
 import { deviceRoutes } from "./routes/devices";
 import { enrollmentTokenRoutes } from "./routes/enrollment-tokens";
 import { healthRoutes } from "./routes/health";
@@ -24,6 +25,7 @@ export function createApp(): Hono<{ Bindings: Env }> {
   app.route("/api", deviceRoutes);
   app.route("/api", enrollmentTokenRoutes);
   app.route("/api", sessionRoutes);
+  app.route("/api", agentInstallerRoutes);
   app.route("/agent/v1", agentRoutes);
 
   app.notFound((c) => c.json(errorBody("not_found", "No route matches this request."), 404));

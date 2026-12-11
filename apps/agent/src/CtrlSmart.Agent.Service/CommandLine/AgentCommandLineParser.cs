@@ -10,7 +10,7 @@ internal static class AgentCommandLineParser
     public const string Usage = """
         Usage:
           CtrlSmart.Agent.Service [--dev-data-dir <dir> [--helper-path <exe>]]
-          CtrlSmart.Agent.Service enroll --server-url <url> --token <token> [--force] [--dev-data-dir <dir>]
+          CtrlSmart.Agent.Service enroll --server-url <url> --token <token> [--force | --keep-existing] [--dev-data-dir <dir>]
         """;
 
     private const string EnrollVerb = "enroll";
@@ -24,7 +24,7 @@ internal static class AgentCommandLineParser
         for (var index = isEnroll ? 1 : 0; index < args.Count; index++)
         {
             var name = args[index];
-            if (name == "--force")
+            if (name is "--force" or "--keep-existing")
             {
                 options[name] = null;
                 continue;
@@ -46,7 +46,7 @@ internal static class AgentCommandLineParser
     {
         if (options.Keys.Any(name => name is not ("--dev-data-dir" or "--helper-path")))
         {
-            return new UsageError("--server-url, --token and --force are only valid with 'enroll'.");
+            return new UsageError("--server-url, --token, --force and --keep-existing are only valid with 'enroll'.");
         }
 
         var helperPath = options.GetValueOrDefault("--helper-path");
@@ -73,7 +73,14 @@ internal static class AgentCommandLineParser
             return new UsageError("enroll needs --token.");
         }
 
-        return new EnrollCommand(serverUrl, token.Trim(), options.ContainsKey("--force"))
+        var force = options.ContainsKey("--force");
+        var keepExisting = options.ContainsKey("--keep-existing");
+        if (force && keepExisting)
+        {
+            return new UsageError("--force and --keep-existing cannot be used together.");
+        }
+
+        return new EnrollCommand(serverUrl, token.Trim(), force, keepExisting)
         {
             DevDataDirectory = devDataDirectory,
         };

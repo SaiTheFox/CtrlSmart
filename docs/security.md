@@ -16,6 +16,8 @@ CtrlSmart is a remote-access tool, which makes it a backdoor by definition. Ever
 |---|---|---|
 | Unauthorized technician access | Cloudflare Access (SSO/MFA) on `app.<domain>`. The Worker **also** verifies the Access JWT (`Cf-Access-Jwt-Assertion`: signature against team certs, `aud`, `exp`). Never trust the header blindly. `AUTH_MODE=dev` is refused unless the request host is `localhost`/`127.0.0.1`. | **In place (M2).** The Access application itself is created at deploy (`docs/runbooks/deploy.md`). |
 | Rogue device enrollment | Enrollment tokens are short-lived, usage-capped, revocable, hashed at rest (SHA-256), and every use is audited. | **In place (M2)** |
+| Enrollment token leaking during install | The MSI marks `ENROLLMENTTOKEN` hidden and runs enrollment with `HideTarget`, so MSI logs, verbose ones included, never contain it. It is still on the `msiexec` (or `install-dev.ps1`) command line: local administrators can see it while the install runs, and PowerShell's history file keeps it if it was typed there. Its short life and usage cap limit the damage (ADR-0010). | **In place (M5)** |
+| Tampered or impersonated agent installer | MSIs are downloaded only by technicians, behind Access, from an R2 bucket only the account can write to. The MSI embeds no third-party installer code: its custom actions run the agent and `sc.exe`. Not yet signed: the signing plan is in ADR-0010. | **Download: in place (M5).** Signing: planned. |
 | Stolen device secret | Secret stored SYSTEM-only (plus DPAPI LocalMachine). Server stores only its hash. Device can be revoked (rejected on next connect). Rotation in M5. | **In place (M2)**, except that revoking has no dashboard button or API yet: set `devices.revoked_at` in D1. Rotation M5. |
 | Viewer WebSocket hijack | HMAC-signed tickets `{sessionId, deviceId, technician, exp}`, 60 s expiry, single use, bound to the device's DeviceHub. | **In place (M3)** |
 | Forged or malformed messages | Every message is schema-validated at every hop (DO, service and helper). Unknown types are ignored. The DeviceHub relays only between the agent and the viewer of the one active session, in the catalog's direction, with a matching `sessionId`. | **In place (M3)** |
@@ -27,11 +29,11 @@ CtrlSmart is a remote-access tool, which makes it a backdoor by definition. Ever
 | Media interception | WebRTC DTLS-SRTP (mandatory). TLS for all signaling. No plain `ws://` outside local development. | **In place (M3)** |
 | Secrets leaking into logs | Loggers redact `Authorization`, `ticket`, `deviceSecret` and `token` (any case, any depth). Tests assert this. | **Server: in place (M0).** **Agent: in place (M2)**: records that hold a secret print it as `[redacted]`, and no log line carries a token or secret. |
 | Internal details leaking in errors | Unexpected errors return `internal_error` with a generic message; details go only to the server log. | **In place (M0)** |
-| Supply chain | Exact versions; `pnpm-lock.yaml` and NuGet `packages.lock.json` committed and enforced in CI; pnpm blocks dependency install scripts except an allow-list and holds back releases younger than one day; GitHub Actions pinned to commit SHAs; minimal dependencies, each new one justified (brief §11.9). | **In place (M0)** |
+| Supply chain | Exact versions; `pnpm-lock.yaml` and NuGet `packages.lock.json` committed and enforced in CI; pnpm blocks dependency install scripts except an allow-list and holds back releases younger than one day; GitHub Actions pinned to commit SHAs; minimal dependencies, each new one justified (brief §11.9). The WiX SDK that builds the MSI is pinned too (5.0.2, ADR-0010); it runs only at build time. | **In place (M0)** |
 
 ## Standing rules
 
 - The agent **only** performs actions defined in the protocol. There is no generic "run this command" capability.
 - Video frames, screenshots and any per-frame data **never** pass through a Worker or Durable Object.
 - No secrets, tokens, device secrets or personal data in code, fixtures or logs. Local secrets live in `apps/server/.dev.vars` (gitignored).
-- Unsigned remote-access binaries will be flagged by Defender/SmartScreen. Develop the agent in a test VM and add exclusions only there. Code signing comes in M5.
+- Unsigned remote-access binaries will be flagged by Defender/SmartScreen. Develop the agent in a test VM and add exclusions only there. Code signing is planned in ADR-0010.

@@ -11,6 +11,7 @@ export type ErrorCode =
   | "device_offline"
   | "enrollment_token_not_found"
   | "enrollment_token_invalid"
+  | "installer_not_found"
   | "ticket_invalid"
   | "ticket_used"
   | "upgrade_required";

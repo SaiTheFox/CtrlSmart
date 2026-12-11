@@ -127,6 +127,8 @@ Request and response bodies are schemas in `packages/protocol/src/api/`, so the 
 | `POST /api/enrollment-tokens` | `{ label, maxUses (1–50), expiresInHours (1–168) }` → 201 `{ token, plaintext }`. The plaintext is returned only here. | `validation_failed` |
 | `DELETE /api/enrollment-tokens/:id` | → 204 (also when already revoked) | `enrollment_token_not_found` |
 | `POST /api/devices/:id/sessions` | → 201 `{ sessionId, ticket, iceServers }` | `device_not_found`, `device_offline` |
+| `GET /api/agent-installer` | → `{ installer: AgentInstaller \| null }`: the highest version uploaded (ADR-0010) | |
+| `GET /api/agent-installer/:fileName` | → the MSI as an attachment (`application/x-msi`). `fileName` must match `CtrlSmart.Agent-<x.y.z>-x64.msi`. | `installer_not_found` |
 | `GET /api/devices/:id/signal?ticket=` | WebSocket upgrade. The ticket is the authentication, because browsers cannot set headers on WebSockets (ADR-0005). | `upgrade_required`, `ticket_invalid`, `ticket_used` |
 
 **Agent (`agent.ctrlsmart.com`):**

@@ -1,0 +1,21 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    The agent MSI (ADR-0010). Build it with scripts/build-msi.ps1, which publishes the two
+    executables first and names the result by version. Kept out of CtrlSmart.Agent.sln so the
+    everyday build and test loop does not publish self-contained executables.
+  -->
+  <PropertyGroup>
+    <OutputName>CtrlSmart.Agent</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputPath>$(MSBuildThisFileDirectory)..\artifacts\installer\build\</OutputPath>
+    <IntermediateOutputPath>$(MSBuildThisFileDirectory)..\artifacts\installer\obj\</IntermediateOutputPath>
+
+    <!-- Where publish-agent.ps1 put the executables: service\ and desktop\ below it. -->
+    <PublishDirectory Condition="'$(PublishDirectory)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish</PublishDirectory>
+    <DefineConstants>PublishDirectory=$([MSBuild]::EnsureTrailingSlash('$(PublishDirectory)'))</DefineConstants>
+
+    <!-- ICE61 flags AllowSameVersionUpgrades. It is deliberate: a rebuilt MSI of the same
+         version must replace the installed one rather than install a second copy. -->
+    <SuppressIces>ICE61</SuppressIces>
+  </PropertyGroup>
+</Project>

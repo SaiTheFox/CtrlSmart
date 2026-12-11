@@ -20,10 +20,10 @@ internal sealed partial class EnrollCommandRunner(
     EnrollmentClient client,
     ILogger<EnrollCommandRunner> logger)
 {
-    /// <summary>Process exit codes, documented for the install script.</summary>
+    /// <summary>Process exit codes, documented for the install script and the MSI.</summary>
     public static class ExitCodes
     {
-        /// <summary>Enrolled.</summary>
+        /// <summary>Enrolled, or already enrolled with <c>--keep-existing</c>.</summary>
         public const int Enrolled = 0;
 
         /// <summary>The server URL or the existing config is invalid.</summary>
@@ -53,6 +53,12 @@ internal sealed partial class EnrollCommandRunner(
 
         if (!command.Force && HasCredentials())
         {
+            if (command.KeepExisting)
+            {
+                LogKeptExisting(logger, environment.Paths.CredentialsFile);
+                return ExitCodes.Enrolled;
+            }
+
             LogAlreadyEnrolled(logger, environment.Paths.CredentialsFile);
             return ExitCodes.AlreadyEnrolled;
         }
@@ -93,6 +99,9 @@ internal sealed partial class EnrollCommandRunner(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Already enrolled ({CredentialsFile} exists). Pass --force to enroll again as a new device.")]
     private static partial void LogAlreadyEnrolled(ILogger logger, string credentialsFile);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Already enrolled ({CredentialsFile} exists); keeping that enrollment and its server URL.")]
+    private static partial void LogKeptExisting(ILogger logger, string credentialsFile);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Enrollment failed: {Reason}")]
     private static partial void LogEnrollmentFailed(ILogger logger, string reason);

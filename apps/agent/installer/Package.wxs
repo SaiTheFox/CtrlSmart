@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The CtrlSmart agent MSI (ADR-0010). It installs both executables to Program Files, registers
+  the CtrlSmartAgent service (LocalSystem, automatic start, restart on failure), enrolls the
+  machine when ENROLLMENTTOKEN is given, and starts the service. It contains no WiX custom-action
+  code: its two custom actions run the agent itself and Windows' sc.exe.
+
+    msiexec /i CtrlSmart.Agent-<version>-x64.msi SERVERURL=https://agent.example.com ENROLLMENTTOKEN=<token>
+
+  The agent creates everything in ProgramData (config, credentials, logs), not the MSI, so
+  uninstalling keeps the enrollment and a later install without a token reuses it.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="CtrlSmart Agent"
+      Manufacturer="CtrlSmart"
+      Version="!(bind.FileVersion.ServiceExe)"
+      UpgradeCode="8A5FDCFF-0E77-4BBB-B0A0-3FF5DBEE10B3"
+      Scope="perMachine"
+      Compressed="yes">
+    <SummaryInformation Description="CtrlSmart remote management agent" />
+
+    <MajorUpgrade
+        AllowSameVersionUpgrades="yes"
+        DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Set on the msiexec command line. Secure lets them reach the elevated part of the install;
+         Hidden keeps the token out of MSI logs. -->
+    <Property Id="SERVERURL" Secure="yes" />
+    <Property Id="ENROLLMENTTOKEN" Secure="yes" Hidden="yes" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- agent.json exists once the machine has enrolled. Without it, the service cannot start,
+         so an install without a token would only fail later with a vaguer error. -->
+    <Property Id="AGENTCONFIG">
+      <DirectorySearch Id="AgentDataDirectory" Path="[CommonAppDataFolder]CtrlSmart" Depth="0">
+        <FileSearch Id="AgentConfigFile" Name="agent.json" />
+      </DirectorySearch>
+    </Property>
+
+    <Launch
+        Condition="Installed OR ENROLLMENTTOKEN OR AGENTCONFIG"
+        Message="This machine is not enrolled. Install with ENROLLMENTTOKEN=&lt;token&gt; and SERVERURL=&lt;agent URL&gt;; the dashboard's Enrollment page shows the command." />
+    <Launch
+        Condition="Installed OR NOT ENROLLMENTTOKEN OR SERVERURL"
+        Message="ENROLLMENTTOKEN needs SERVERURL, the agent URL (for example https://agent.example.com)." />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CompanyFolder" Name="CtrlSmart">
+        <Directory Id="INSTALLFOLDER" Name="Agent" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Agent" Title="CtrlSmart Agent">
+      <ComponentGroupRef Id="AgentFiles" />
+    </Feature>
+
+    <!-- Runs as SYSTEM once the files are in place and before the service starts.
+         With keep-existing, an install with a token on an enrolled machine keeps that
+         enrollment instead of failing. HideTarget keeps the command line, which holds the token, out of
+         the MSI log. A refused token fails the install, and the agent's enroll log says why. -->
+    <CustomAction
+        Id="EnrollAgent"
+        FileRef="ServiceExe"
+        ExeCommand="enroll --keep-existing --server-url &quot;[SERVERURL]&quot; --token &quot;[ENROLLMENTTOKEN]&quot;"
+        Execute="deferred"
+        Impersonate="no"
+        Return="check"
+        HideTarget="yes" />
+
+    <!-- Restart after a crash: 5 s, then 30 s, then every 60 s; the count resets daily. The
+         MsiServiceConfigFailureActions table is documented not to work reliably, and WiX's
+         replacement would add its own custom-action DLL, so this uses sc.exe like
+         install-dev.ps1. -->
+    <CustomAction
+        Id="ConfigureServiceRecovery"
+        Directory="System64Folder"
+        ExeCommand="&quot;[System64Folder]sc.exe&quot; failure CtrlSmartAgent reset= 86400 actions= restart/5000/restart/30000/restart/60000"
+        Execute="deferred"
+        Impersonate="no"
+        Return="check" />
+
+    <InstallExecuteSequence>
+      <Custom Action="ConfigureServiceRecovery" After="InstallServices" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
+      <Custom Action="EnrollAgent" Before="StartServices" Condition="ENROLLMENTTOKEN AND NOT (REMOVE~=&quot;ALL&quot;)" />
+    </InstallExecuteSequence>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AgentFiles" Directory="INSTALLFOLDER">
+      <Component Id="ServiceExecutable">
+        <File Id="ServiceExe" Source="$(var.PublishDirectory)service\CtrlSmart.Agent.Service.exe" KeyPath="yes" />
+        <!-- Must match ServiceIdentity.Name in CtrlSmart.Agent.Service. -->
+        <ServiceInstall
+            Id="AgentService"
+            Name="CtrlSmartAgent"
+            DisplayName="CtrlSmart Agent"
+            Description="CtrlSmart remote management agent."
+            Type="ownProcess"
+            Start="auto"
+            Account="LocalSystem"
+            ErrorControl="normal"
+            Vital="yes" />
+        <ServiceControl Id="AgentServiceControl" Name="CtrlSmartAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      </Component>
+      <Component Id="ServiceSymbols">
+        <File Id="ServicePdb" Source="$(var.PublishDirectory)service\CtrlSmart.Agent.Service.pdb" KeyPath="yes" />
+      </Component>
+      <Component Id="HelperExecutable">
+        <File Id="HelperExe" Source="$(var.PublishDirectory)desktop\CtrlSmart.Agent.Desktop.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="HelperSymbols">
+        <File Id="HelperPdb" Source="$(var.PublishDirectory)desktop\CtrlSmart.Agent.Desktop.pdb" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

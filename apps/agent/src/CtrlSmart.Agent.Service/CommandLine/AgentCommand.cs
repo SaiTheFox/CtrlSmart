@@ -20,17 +20,22 @@ internal abstract record AgentCommand
 internal sealed record RunCommand : AgentCommand;
 
 /// <summary>
-/// <c>enroll --server-url &lt;url&gt; --token &lt;token&gt; [--force]</c>: write the config, exchange the
-/// token for device credentials and store them. Run once by the install script, elevated.
+/// <c>enroll --server-url &lt;url&gt; --token &lt;token&gt; [--force | --keep-existing]</c>: write the
+/// config, exchange the token for device credentials and store them. Run once by the install
+/// script or the MSI, elevated.
 /// </summary>
 /// <param name="ServerUrl">The agent API base URL.</param>
 /// <param name="EnrollmentToken">The one-time token. Kept in memory only.</param>
 /// <param name="Force">Replace existing credentials (creates a new device on the server).</param>
-internal sealed record EnrollCommand(Uri ServerUrl, string EnrollmentToken, bool Force) : AgentCommand
+/// <param name="KeepExisting">
+/// When already enrolled, keep that enrollment and succeed. The MSI passes it, so reinstalling
+/// or upgrading with a token on an enrolled machine works instead of failing the install.
+/// </param>
+internal sealed record EnrollCommand(Uri ServerUrl, string EnrollmentToken, bool Force, bool KeepExisting = false) : AgentCommand
 {
     /// <inheritdoc />
     public override string ToString() =>
-        $"EnrollCommand {{ ServerUrl = {ServerUrl}, EnrollmentToken = [redacted], Force = {Force} }}";
+        $"EnrollCommand {{ ServerUrl = {ServerUrl}, EnrollmentToken = [redacted], Force = {Force}, KeepExisting = {KeepExisting} }}";
 }
 
 /// <summary>The arguments could not be understood.</summary>

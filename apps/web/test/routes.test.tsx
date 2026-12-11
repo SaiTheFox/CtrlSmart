@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { deviceViewPath, PATHS } from "../src/app/paths";
 import { routes } from "../src/app/routes";
 import { DEVICES_QUERY_KEY } from "../src/features/devices/use-devices";
+import { AGENT_INSTALLER_QUERY_KEY } from "../src/features/enrollment/use-agent-installer";
 import { renderRoute } from "./render";
 
 const DEVICE: DeviceSummary = {
@@ -85,5 +86,27 @@ describe("routes", () => {
 
     expect(html).toContain("Create token");
     expect(html).toContain('name="maxUses"');
+  });
+
+  it("offers the uploaded agent installer for download", () => {
+    const html = renderRoute(PATHS.enrollment, (client) =>
+      client.setQueryData(AGENT_INSTALLER_QUERY_KEY, {
+        fileName: "CtrlSmart.Agent-0.1.0-x64.msi",
+        version: "0.1.0",
+        sizeBytes: 61_132_800,
+        uploadedAt: 1_800_000_000_000,
+      }),
+    );
+
+    expect(html).toContain('href="/api/agent-installer/CtrlSmart.Agent-0.1.0-x64.msi"');
+    expect(html).toContain("58.3 MiB");
+  });
+
+  it("explains how to publish an installer when none is uploaded", () => {
+    const html = renderRoute(PATHS.enrollment, (client) =>
+      client.setQueryData(AGENT_INSTALLER_QUERY_KEY, null),
+    );
+
+    expect(html).toContain("No agent installer has been uploaded yet");
   });
 });

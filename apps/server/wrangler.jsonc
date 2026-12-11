@@ -40,6 +40,10 @@
     }
   ],
 
+  // Agent MSIs, uploaded by hand and served to technicians (ADR-0010). Create the bucket
+  // before the first deploy that has this binding: docs/runbooks/agent-installer.md.
+  "r2_buckets": [{ "binding": "INSTALLERS", "bucket_name": "ctrlsmart-installers" }],
+
   "durable_objects": {
     "bindings": [{ "name": "DEVICE_HUB", "class_name": "DeviceHub" }]
   },

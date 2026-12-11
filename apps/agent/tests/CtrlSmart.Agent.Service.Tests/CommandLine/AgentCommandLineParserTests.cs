@@ -29,6 +29,17 @@ public sealed class AgentCommandLineParserTests
         Assert.Equal(new Uri("https://agent.example.com"), command.ServerUrl);
         Assert.Equal("abc", command.EnrollmentToken);
         Assert.True(command.Force);
+        Assert.False(command.KeepExisting);
+    }
+
+    [Fact]
+    public void Parse_EnrollKeepExisting_ReadsTheFlag()
+    {
+        var command = Assert.IsType<EnrollCommand>(AgentCommandLineParser.Parse(
+            ["enroll", "--keep-existing", "--server-url", "https://agent.example.com", "--token", "abc"]));
+
+        Assert.True(command.KeepExisting);
+        Assert.False(command.Force);
     }
 
     [Fact]
@@ -44,6 +55,8 @@ public sealed class AgentCommandLineParserTests
     [InlineData("enroll --server-url not-a-url --token abc")]
     [InlineData("enroll --server-url https://agent.example.com")]
     [InlineData("--token abc")]
+    [InlineData("--keep-existing")]
+    [InlineData("enroll --server-url https://agent.example.com --token abc --force --keep-existing")]
     [InlineData("--dev-data-dir")]
     [InlineData("--unknown")]
     public void Parse_BadArguments_ReturnsUsageError(string commandLine)

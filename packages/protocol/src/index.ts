@@ -1,4 +1,5 @@
 export * from "./api/agent-enrollment";
+export * from "./api/agent-installer";
 export * from "./api/devices";
 export * from "./api/enrollment-tokens";
 export * from "./api/errors";

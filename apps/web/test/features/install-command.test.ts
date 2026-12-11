@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { agentServerUrl, installCommand } from "../../src/features/enrollment/install-command";
+import {
+  agentServerUrl,
+  installCommand,
+  msiInstallCommand,
+} from "../../src/features/enrollment/install-command";
 
 describe("agentServerUrl", () => {
   it("maps the app hostname to the agent hostname", () => {
@@ -11,6 +15,16 @@ describe("agentServerUrl", () => {
   it("keeps a local origin, where one Worker serves both", () => {
     expect(agentServerUrl({ protocol: "http:", host: "localhost:8787" })).toBe(
       "http://localhost:8787",
+    );
+  });
+});
+
+describe("msiInstallCommand", () => {
+  it("installs the MSI with the server URL and token as properties", () => {
+    expect(
+      msiInstallCommand("CtrlSmart.Agent-0.1.0-x64.msi", "https://agent.ctrlsmart.com", "abc"),
+    ).toBe(
+      "msiexec /i CtrlSmart.Agent-0.1.0-x64.msi SERVERURL=https://agent.ctrlsmart.com ENROLLMENTTOKEN=abc",
     );
   });
 });

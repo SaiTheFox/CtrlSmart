@@ -50,3 +50,6 @@ jobs:
       - run: dotnet restore --locked-mode
       - run: dotnet build --no-restore -warnaserror
       - run: dotnet test --no-build
+      # Keeps the MSI buildable (ADR-0010). The file is not kept: releases are built and uploaded by hand.
+      - name: Build the MSI
+        run: powershell -ExecutionPolicy Bypass -File scripts/build-msi.ps1

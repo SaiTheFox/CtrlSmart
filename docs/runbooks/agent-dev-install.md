@@ -1,6 +1,6 @@
 # Runbook: install a development agent on a Windows machine
 
-Installs the agent as the `CtrlSmartAgent` service, enrolls it, and starts it (brief §8.8, ADR-0007). Use a test machine or VM: Defender and SmartScreen flag unsigned remote-access binaries.
+Installs the agent as the `CtrlSmartAgent` service, enrolls it, and starts it (brief §8.8, ADR-0007), built from a clone of the repository. To install without the repository or the .NET SDK, use the MSI instead: [agent-installer.md](agent-installer.md). Use a test machine or VM: Defender and SmartScreen flag unsigned remote-access binaries.
 
 ## Prerequisites
 
