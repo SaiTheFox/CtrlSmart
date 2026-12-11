@@ -49,17 +49,35 @@ public static class ProtectedFiles
                 FileShare.None,
                 bufferSize: 4096,
                 FileOptions.WriteThrough,
-                security))
+                WithWriterDeleteRight(policy)))
             {
                 stream.Write(contents);
             }
 
             File.Move(temporaryPath, path, overwrite: true);
+            new FileInfo(path).SetAccessControl(security);
         }
         finally
         {
             File.Delete(temporaryPath);
         }
+    }
+
+    /// <summary>
+    /// The temporary file's access list: the policy plus Delete for the writing account. Without
+    /// it, an installer running as an administrator cannot rename a SYSTEM-only file into place
+    /// (Windows denies the rename although the parent directory would allow deleting it). Delete
+    /// does not allow reading, and the final file gets the policy's exact list once moved.
+    /// </summary>
+    private static FileSecurity WithWriterDeleteRight(FileAccessPolicy policy)
+    {
+        var security = new FileSecurity();
+        ApplyRules(security, policy, InheritanceFlags.None);
+        security.AddAccessRule(new FileSystemAccessRule(
+            AccessPolicyPrincipals.CurrentUser(),
+            FileSystemRights.Delete,
+            AccessControlType.Allow));
+        return security;
     }
 
     private static void ApplyRules(FileSystemSecurity security, FileAccessPolicy policy, InheritanceFlags inheritance)

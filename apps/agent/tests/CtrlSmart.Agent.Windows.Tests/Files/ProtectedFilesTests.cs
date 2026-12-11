@@ -41,6 +41,25 @@ public sealed class ProtectedFilesTests : IDisposable
     }
 
     [Fact]
+    public void WriteAllBytes_PolicyExcludesTheWriter_MovesIntoPlaceWithOnlyThePolicyRules()
+    {
+        // The elevated installer writes the SYSTEM-only credentials file without being SYSTEM.
+        var path = Path.Combine(_directory, "credentials.bin");
+        ProtectedFiles.WriteAllBytes(path, [1], FileAccessPolicy.SystemOnly);
+
+        ProtectedFiles.WriteAllBytes(path, [2, 2], FileAccessPolicy.SystemOnly);
+
+        var rules = new FileInfo(path).GetAccessControl()
+            .GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
+            .Cast<FileSystemAccessRule>()
+            .ToList();
+        var rule = Assert.Single(rules);
+        Assert.Equal(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, domainSid: null), rule.IdentityReference);
+        Assert.Single(Directory.GetFiles(_directory));
+        Assert.Throws<UnauthorizedAccessException>(() => File.ReadAllBytes(path));
+    }
+
+    [Fact]
     public void EnsureDirectory_ExistingDirectory_ReplacesInheritedRules()
     {
         // A directory created first by someone else (or inheriting from its parent) gets its
