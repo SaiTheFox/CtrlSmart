@@ -9,8 +9,8 @@
   // (see .dev.vars.example). SESSION_TICKET_SECRET is a secret: `wrangler secret put`.
   "vars": {
     "AUTH_MODE": "access",
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "tiny-shadow-6779.cloudflareaccess.com",
+    "ACCESS_AUD": "fc53c7e76dbdb178042f4aee73cdf669965096909a7d7001da9ec53523cb4f6d",
     "APP_HOSTNAME": "app.ctrlsmart.com",
     "AGENT_HOSTNAME": "agent.ctrlsmart.com"
   },
