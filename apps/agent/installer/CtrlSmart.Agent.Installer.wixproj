@@ -1,6 +1,6 @@
-<Project Sdk="WixToolset.Sdk/5.0.2">
+<Project Sdk="WixToolset.Sdk/7.0.1">
   <!--
-    The agent MSI (ADR-0010). Build it with scripts/build-msi.ps1, which publishes the two
+    The agent MSI (ADR-0010, ADR-0011). Build it with scripts/build-msi.ps1, which publishes the two
     executables first and names the result by version. Kept out of CtrlSmart.Agent.sln so the
     everyday build and test loop does not publish self-contained executables.
   -->
@@ -12,7 +12,9 @@
 
     <!-- Where publish-agent.ps1 put the executables: service\ and desktop\ below it. -->
     <PublishDirectory Condition="'$(PublishDirectory)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish</PublishDirectory>
-    <DefineConstants>PublishDirectory=$([MSBuild]::EnsureTrailingSlash('$(PublishDirectory)'))</DefineConstants>
+    <!-- ServerUrl (from build-msi.ps1) becomes SERVERURL's default in the MSI. Without it, the MSI
+         needs SERVERURL on the command line. -->
+    <DefineConstants>PublishDirectory=$([MSBuild]::EnsureTrailingSlash('$(PublishDirectory)'));ServerUrl=$(ServerUrl)</DefineConstants>
 
     <!-- ICE61 flags AllowSameVersionUpgrades. It is deliberate: a rebuilt MSI of the same
          version must replace the installed one rather than install a second copy. -->

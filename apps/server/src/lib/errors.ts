@@ -12,6 +12,7 @@ export type ErrorCode =
   | "enrollment_token_not_found"
   | "enrollment_token_invalid"
   | "installer_not_found"
+  | "cross_origin_request"
   | "ticket_invalid"
   | "ticket_used"
   | "upgrade_required";

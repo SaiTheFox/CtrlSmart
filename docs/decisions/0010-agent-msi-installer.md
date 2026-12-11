@@ -1,7 +1,7 @@
 # ADR-0010: Agent MSI installer and download
 
-- **Status:** Accepted
-- **Date:** 2026-12-11
+- **Status:** Accepted. ADR-0011 adds installers named with a token, builds the signing plan below, and moves to WiX v7.
+- **Date:** 2026-12-10
 
 ## Context
 Until now the only way to install the agent was `install-dev.ps1`, which needs a clone of the repository and the .NET SDK on every endpoint (brief §8.8). M5 calls for an MSI built with WiX and a code-signing plan (brief §12), and technicians need somewhere to download the MSI from.
@@ -42,7 +42,7 @@ Constraints and facts:
 
 **Publishing.** `publish-agent.ps1` publishes both executables for `install-dev.ps1` and `build-msi.ps1`, with the single-file analyzer off. The analyzer needs the ILLink pack, whose version follows the installed SDK. Before this, every publish added that pack to the lock files, and an ordinary build removed it again.
 
-**Code signing (plan, not built).**
+**Code signing (plan; built in ADR-0011).**
 - Sign both executables after publishing and before packaging, then sign the MSI. Use Authenticode SHA-256 with an RFC 3161 timestamp, so signatures outlive the certificate.
 - The certificate comes from a cloud signing service whose keys stay in an HSM (Azure Trusted Signing), or an OV certificate on a hardware token. Neither is in the repository: a release machine or a CI job on release tags holds the credentials.
 - SmartScreen reputation builds up over time even for signed files, so expect warnings for the first releases.

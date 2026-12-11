@@ -31,6 +31,15 @@ export function latestInstaller(files: readonly StoredInstaller[]): AgentInstall
   return latest?.installer ?? null;
 }
 
+/**
+ * The name an installer is downloaded under when it carries a token (ADR-0011):
+ * `CtrlSmart.Agent-0.1.0-x64.msi` becomes `CtrlSmart.Agent-0.1.0-x64_<token>.msi`. The agent
+ * reads the token back from it (InstallerFileName.cs).
+ */
+export function fileNameWithToken(installer: AgentInstaller, token: string): string {
+  return installer.fileName.replace(/\.msi$/, `_${token}.msi`);
+}
+
 function compareVersions(left: readonly number[], right: readonly number[]): number {
   for (let index = 0; index < Math.max(left.length, right.length); index++) {
     const difference = (left[index] ?? 0) - (right[index] ?? 0);

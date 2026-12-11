@@ -129,6 +129,7 @@ Request and response bodies are schemas in `packages/protocol/src/api/`, so the 
 | `POST /api/devices/:id/sessions` | → 201 `{ sessionId, ticket, iceServers }` | `device_not_found`, `device_offline` |
 | `GET /api/agent-installer` | → `{ installer: AgentInstaller \| null }`: the highest version uploaded (ADR-0010) | |
 | `GET /api/agent-installer/:fileName` | → the MSI as an attachment (`application/x-msi`). `fileName` must match `CtrlSmart.Agent-<x.y.z>-x64.msi`. | `installer_not_found` |
+| `POST /api/agent-installer/download` | Form post (`application/x-www-form-urlencoded`), `token=<plaintext>` (base64url, 16–128 characters), from the dashboard's own origin → the newest MSI as `CtrlSmart.Agent-<x.y.z>-x64_<token>.msi`, `Cache-Control: no-store`. Running it enrolls with that token (ADR-0011). | `cross_origin_request` (403), `validation_failed`, `enrollment_token_invalid` (revoked, expired or used up), `installer_not_found` |
 | `GET /api/devices/:id/signal?ticket=` | WebSocket upgrade. The ticket is the authentication, because browsers cannot set headers on WebSockets (ADR-0005). | `upgrade_required`, `ticket_invalid`, `ticket_used` |
 
 **Agent (`agent.ctrlsmart.com`):**

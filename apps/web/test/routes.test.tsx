@@ -100,6 +100,7 @@ describe("routes", () => {
 
     expect(html).toContain('href="/api/agent-installer/CtrlSmart.Agent-0.1.0-x64.msi"');
     expect(html).toContain("58.3 MiB");
+    expect(html).toContain("Download without a token");
   });
 
   it("explains how to publish an installer when none is uploaded", () => {

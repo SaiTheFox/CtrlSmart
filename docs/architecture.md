@@ -47,7 +47,7 @@ Living document. It started as a copy of §3 of `docs/project-brief.md` and must
 
 **Enrollment (M2)**
 1. A technician creates an enrollment token in the dashboard. The server stores only its SHA-256 hash and returns the plaintext once.
-2. The installer runs `install-dev.ps1 -ServerUrl … -EnrollmentToken …`.
+2. The installer runs the MSI downloaded with that token (the token is in its file name, ADR-0011), the MSI with `ENROLLMENTTOKEN=…`, or `install-dev.ps1 -ServerUrl … -EnrollmentToken …`. The MSI runs `enroll` as SYSTEM before starting the service.
 3. The service calls `POST /agent/v1/enroll` with the token and its basic identity.
 4. The server validates the token (not expired, not revoked, under its max uses), creates a `devices` row and generates a 32-byte random device secret. It stores the secret's hash and returns `{ deviceId, deviceSecret }`.
 5. The agent stores the credentials protected (§8.7) and discards the enrollment token.
@@ -109,7 +109,8 @@ DNS for `ctrlsmart.com` is already hosted on Cloudflare, so the Worker custom do
 | Desktop helper: DXGI capture, GPU NV12 conversion and scaling, Media Foundation H.264, SIPSorcery peer, session indicator | In place | M3 |
 | Remote input: `input` data channel, server-recorded control switch, `SendInput` mouse and scan-code keyboard (ADR-0009) | In place | M4 |
 | Agent MSI (WiX), enrollment at install, download from R2 on the Enrollment page (ADR-0010) | In place | M5 |
-| Code signing of the agent and the MSI | Planned (ADR-0010) | |
+| Installer downloads named with a token, server URL built in, so running the file enrolls (ADR-0011) | In place | M5 |
+| Code signing of the agent and the MSI | Built into `build-msi.ps1`; waiting for a certificate (ADR-0011) | M5 |
 | Deployed to `app.`/`agent.ctrlsmart.com` | Not yet: see `docs/runbooks/deploy.md` | |
 | Screen viewing measured on a 4-core endpoint (ADR-0006) | Not yet | |
 

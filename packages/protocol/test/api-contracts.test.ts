@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  agentInstallerDownloadRequestSchema,
   createEnrollmentTokenRequestSchema,
   ENROLLMENT_TOKEN_LIMITS,
   enrollRequestSchema,
@@ -41,5 +42,23 @@ describe("enrollRequestSchema", () => {
     expect(enrollRequestSchema.safeParse({ ...identity, enrollmentToken: "abc" }).success).toBe(
       true,
     );
+  });
+});
+
+describe("agentInstallerDownloadRequestSchema", () => {
+  it("accepts a token as the server issues them (32 random bytes, base64url)", () => {
+    const token = "zQ3_x-".repeat(7).slice(0, 43);
+
+    expect(agentInstallerDownloadRequestSchema.parse({ token })).toEqual({ token });
+  });
+
+  // The token ends up in a file name and a Content-Disposition header.
+  it.each([
+    ["a short token", "abc"],
+    ["a path", "../../Windows/evil-token-value"],
+    ["a quote", 'token-value-with-a-"quote"'],
+    ["a space", "token value with a space"],
+  ])("rejects %s", (_label, token) => {
+    expect(agentInstallerDownloadRequestSchema.safeParse({ token }).success).toBe(false);
   });
 });

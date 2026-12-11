@@ -10,7 +10,7 @@ internal static class AgentCommandLineParser
     public const string Usage = """
         Usage:
           CtrlSmart.Agent.Service [--dev-data-dir <dir> [--helper-path <exe>]]
-          CtrlSmart.Agent.Service enroll --server-url <url> --token <token> [--force | --keep-existing] [--dev-data-dir <dir>]
+          CtrlSmart.Agent.Service enroll --server-url <url> (--token <token> | --installer-path <msi>) [--force | --keep-existing] [--dev-data-dir <dir>]
         """;
 
     private const string EnrollVerb = "enroll";
@@ -30,7 +30,8 @@ internal static class AgentCommandLineParser
                 continue;
             }
 
-            if (name is not ("--dev-data-dir" or "--helper-path" or "--server-url" or "--token") || index + 1 >= args.Count)
+            if (name is not ("--dev-data-dir" or "--helper-path" or "--server-url" or "--token" or "--installer-path")
+                || index + 1 >= args.Count)
             {
                 return new UsageError($"Unexpected or incomplete argument '{name}'.");
             }
@@ -46,7 +47,7 @@ internal static class AgentCommandLineParser
     {
         if (options.Keys.Any(name => name is not ("--dev-data-dir" or "--helper-path")))
         {
-            return new UsageError("--server-url, --token, --force and --keep-existing are only valid with 'enroll'.");
+            return new UsageError("--server-url, --token, --installer-path, --force and --keep-existing are only valid with 'enroll'.");
         }
 
         var helperPath = options.GetValueOrDefault("--helper-path");
@@ -67,10 +68,12 @@ internal static class AgentCommandLineParser
             return new UsageError("enroll needs --server-url with an absolute URL.");
         }
 
-        var token = options.GetValueOrDefault("--token");
-        if (string.IsNullOrWhiteSpace(token))
+        // The MSI always passes --token, empty when the token is in its file name instead.
+        var token = options.GetValueOrDefault("--token")?.Trim() ?? string.Empty;
+        var installerPath = options.GetValueOrDefault("--installer-path");
+        if (token.Length == 0 && string.IsNullOrWhiteSpace(installerPath))
         {
-            return new UsageError("enroll needs --token.");
+            return new UsageError("enroll needs --token, or --installer-path for an installer downloaded with a token.");
         }
 
         var force = options.ContainsKey("--force");
@@ -80,7 +83,7 @@ internal static class AgentCommandLineParser
             return new UsageError("--force and --keep-existing cannot be used together.");
         }
 
-        return new EnrollCommand(serverUrl, token.Trim(), force, keepExisting)
+        return new EnrollCommand(serverUrl, token, force, keepExisting, string.IsNullOrWhiteSpace(installerPath) ? null : installerPath)
         {
             DevDataDirectory = devDataDirectory,
         };

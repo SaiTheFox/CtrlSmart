@@ -65,7 +65,7 @@ This builds `apps/web` once, then runs `wrangler dev` on <http://localhost:8787>
 - <http://localhost:8787/> redirects to `/devices`. Every request is signed in as `dev@localhost` (`AUTH_MODE=dev`, refused on any host but localhost).
 - <http://localhost:8787/api/health> returns `{"ok":true,"version":"0.1.0"}`.
 
-Local D1 data lives in `apps/server/.wrangler/` (gitignored), and so does the local R2 bucket. To try the Enrollment page's installer download, build an MSI ([agent-installer.md](agent-installer.md)) and put it there:
+Local D1 data lives in `apps/server/.wrangler/` (gitignored), and so does the local R2 bucket. To try the Enrollment page's installer download, build an MSI for the local Worker (`build-msi.ps1 -ServerUrl http://localhost:8787`, see [agent-installer.md](agent-installer.md)) and put it there:
 
 ```powershell
 pnpm --filter @ctrlsmart/server exec wrangler r2 object put ctrlsmart-installers/agent/CtrlSmart.Agent-0.1.0-x64.msi --file "apps\agent\artifacts\installer\CtrlSmart.Agent-0.1.0-x64.msi" --content-type application/x-msi --local

@@ -4,6 +4,7 @@ import { newId } from "../lib/ids";
 export const AUDIT_ACTIONS = {
   enrollmentTokenCreated: "enrollment_token.created",
   enrollmentTokenRevoked: "enrollment_token.revoked",
+  agentInstallerDownloaded: "agent_installer.downloaded",
   deviceEnrolled: "device.enrolled",
   sessionRequested: "session.requested",
   sessionStarted: "session.started",

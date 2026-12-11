@@ -42,8 +42,13 @@ export function AgentInstallerPanel({ installer, failed }: AgentInstallerPanelPr
           {formatRelativeTime(installer.uploadedAt, Date.now())}
         </span>
       </span>
-      <a className={buttons.button} href={installerDownloadPath(installer.fileName)} download>
-        Download
+      <a
+        className={buttons.button}
+        href={installerDownloadPath(installer.fileName)}
+        download
+        title="For upgrades and command-line installs with ENROLLMENTTOKEN. To install on a new machine, create a token and download the installer there."
+      >
+        Download without a token
       </a>
     </div>
   );

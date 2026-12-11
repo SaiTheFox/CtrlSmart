@@ -581,7 +581,7 @@ Signaling path for the helper: **helper ⇄ named pipe ⇄ service ⇄ WSS ⇄ D
 | Device credentials | `C:\ProgramData\CtrlSmart\credentials.bin` | ACL: **SYSTEM only**, plus DPAPI (LocalMachine) encryption. The ACL is the real protection; DPAPI stops the file working if it's copied to another machine. |
 | Logs | `C:\ProgramData\CtrlSmart\logs\service-*.log`, `desktop-*.log` | Rolling daily, keep 7 days, 10 MB cap per file |
 
-The enrollment token is passed **once** at install time and never written to disk.
+The enrollment token is passed **once** at install time and never written to disk, with one exception: an installer downloaded from the dashboard carries a token in its file name (ADR-0011).
 
 ### 8.8 Publishing and install (dev)
 - Publish **self-contained, single-file, win-x64** so endpoints don't need the .NET runtime installed.

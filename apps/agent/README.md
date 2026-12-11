@@ -48,7 +48,7 @@ Install as a real service with the MSI, built by `scripts/build-msi.ps1` and dow
 | `CtrlSmart.Agent.Desktop` | The per-session helper: capture (`Capture/`), NV12 conversion and H.264 encoding (`Video/`), the WebRTC peer (`Transport/`), the frame loop (`Streaming/`), the pipe client (`Ipc/`) and the session flow (`Session/`) | Core, Windows, Protocol |
 | `tests/*` | xUnit tests. `Protocol.Tests` reads `packages/protocol/fixtures/*.json` | the project under test |
 
-`scripts/` holds the install scripts and the MSI build (`build-msi.ps1`); `installer/` is the WiX project (ADR-0010), kept out of the solution. The M1 spike was deleted after M3; it is in the history at commit 045d3c3. Publishing writes to `artifacts/` (gitignored).
+`scripts/` holds the install scripts and the MSI build (`build-msi.ps1`); `installer/` is the WiX project (ADR-0010, ADR-0011), kept out of the solution. The M1 spike was deleted after M3; it is in the history at commit 045d3c3. Publishing writes to `artifacts/` (gitignored).
 
 ## Files on the endpoint
 

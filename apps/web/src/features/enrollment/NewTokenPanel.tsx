@@ -2,6 +2,7 @@ import type { AgentInstaller } from "@ctrlsmart/protocol";
 import { useState } from "react";
 import buttons from "../../shared/styles/buttons.module.css";
 import styles from "./EnrollmentPage.module.css";
+import { InstallerDownloadForm } from "./InstallerDownloadForm";
 import { agentServerUrl, installCommand, msiInstallCommand } from "./install-command";
 
 type NewTokenPanelProps = {
@@ -13,14 +14,14 @@ type NewTokenPanelProps = {
 };
 
 /**
- * Shows a new token's plaintext and install command once. After "Done" it is
- * gone: the server keeps only the hash.
+ * Shows a new token's plaintext, its installer download and install command once. After
+ * "Done" it is gone: the server keeps only the hash.
  */
 export function NewTokenPanel({ label, plaintext, installer, onDismiss }: NewTokenPanelProps) {
   const serverUrl = agentServerUrl(window.location);
   const [commandLabel, command] = installer
     ? [
-        "Install command (elevated Command Prompt or PowerShell, in the folder with the downloaded MSI)",
+        "Or install from the command line, e.g. from a deployment tool (elevated, in the folder with the installer from “Download without a token”)",
         msiInstallCommand(installer.fileName, serverUrl, plaintext),
       ]
     : [
@@ -32,6 +33,7 @@ export function NewTokenPanel({ label, plaintext, installer, onDismiss }: NewTok
     <section className={styles.newToken} aria-labelledby="new-token-heading">
       <h2 id="new-token-heading">Token “{label}” created</h2>
       <p>Copy it now. It will not be shown again.</p>
+      {installer && <InstallerDownloadForm token={plaintext} />}
       <CopyField label="Token" value={plaintext} />
       <CopyField label={commandLabel} value={command} />
       <button type="button" className={buttons.primary} onClick={onDismiss}>

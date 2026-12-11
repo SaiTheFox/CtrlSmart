@@ -69,6 +69,21 @@ export function enrollmentTokensRepo(db: D1Database) {
     },
 
     /**
+     * The id of the token with this hash if it could still enroll a machine (not revoked, not
+     * expired, under its use limit), without using it. Null otherwise.
+     */
+    async findUsableId(tokenHash: string, now: number): Promise<string | null> {
+      const row = await db
+        .prepare(
+          `SELECT id FROM enrollment_tokens
+           WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ? AND uses < max_uses`,
+        )
+        .bind(tokenHash, now)
+        .first<{ id: string }>();
+      return row?.id ?? null;
+    },
+
+    /**
      * Uses the token with this hash once, if it is still valid (not revoked, not
      * expired, under its use limit). One conditional UPDATE, so two agents
      * enrolling at the same moment cannot both take the last use.

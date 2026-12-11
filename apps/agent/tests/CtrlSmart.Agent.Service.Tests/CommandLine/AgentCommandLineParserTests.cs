@@ -43,11 +43,34 @@ public sealed class AgentCommandLineParserTests
     }
 
     [Fact]
-    public void EnrollCommand_ToString_HidesTheToken()
+    public void Parse_EnrollWithInstallerPath_AllowsAnEmptyToken()
     {
-        var command = new EnrollCommand(new Uri("https://agent.example.com"), "plain-token", Force: false);
+        // As the MSI runs it when the token is in its file name and ENROLLMENTTOKEN is empty.
+        var command = Assert.IsType<EnrollCommand>(AgentCommandLineParser.Parse(
+        [
+            "enroll", "--keep-existing", "--server-url", "https://agent.example.com", "--token", "",
+            "--installer-path", @"C:\Downloads\CtrlSmart.Agent-0.1.0-x64_abc.msi",
+        ]));
+
+        Assert.Equal(string.Empty, command.EnrollmentToken);
+        Assert.Equal(@"C:\Downloads\CtrlSmart.Agent-0.1.0-x64_abc.msi", command.InstallerPath);
+    }
+
+    [Fact]
+    public void Parse_EnrollWithAnEmptyTokenAndNoInstallerPath_IsAUsageError()
+    {
+        Assert.IsType<UsageError>(AgentCommandLineParser.Parse(
+            ["enroll", "--server-url", "https://agent.example.com", "--token", " "]));
+    }
+
+    [Fact]
+    public void EnrollCommand_ToString_HidesTheTokenAndTheInstallerPath()
+    {
+        var command = new EnrollCommand(
+            new Uri("https://agent.example.com"), "plain-token", Force: false, InstallerPath: @"C:\CtrlSmart.Agent-0.1.0-x64_secret-in-name.msi");
 
         Assert.DoesNotContain("plain-token", command.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("secret-in-name", command.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -56,6 +79,7 @@ public sealed class AgentCommandLineParserTests
     [InlineData("enroll --server-url https://agent.example.com")]
     [InlineData("--token abc")]
     [InlineData("--keep-existing")]
+    [InlineData("--installer-path x.msi")]
     [InlineData("enroll --server-url https://agent.example.com --token abc --force --keep-existing")]
     [InlineData("--dev-data-dir")]
     [InlineData("--unknown")]

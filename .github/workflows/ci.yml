@@ -51,5 +51,6 @@ jobs:
       - run: dotnet build --no-restore -warnaserror
       - run: dotnet test --no-build
       # Keeps the MSI buildable (ADR-0010). The file is not kept: releases are built and uploaded by hand.
+      # The repository owner accepted the WiX v7 OSMF EULA on 2026-12-10 (ADR-0011).
       - name: Build the MSI
-        run: powershell -ExecutionPolicy Bypass -File scripts/build-msi.ps1
+        run: powershell -ExecutionPolicy Bypass -File scripts/build-msi.ps1 -ServerUrl https://agent.example.com -AcceptWixEula

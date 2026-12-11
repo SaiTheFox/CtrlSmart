@@ -34,6 +34,9 @@ internal sealed partial class EnrollCommandRunner(
 
         /// <summary>The server refused the token or could not be reached.</summary>
         public const int EnrollmentFailed = 4;
+
+        /// <summary>No token was given and the installer's file name holds none.</summary>
+        public const int NoToken = 5;
     }
 
     /// <summary>Runs the command and returns the process exit code.</summary>
@@ -63,10 +66,19 @@ internal sealed partial class EnrollCommandRunner(
             return ExitCodes.AlreadyEnrolled;
         }
 
+        var token = command.EnrollmentToken.Length > 0
+            ? command.EnrollmentToken
+            : command.InstallerPath is null ? null : InstallerFileName.TryGetToken(command.InstallerPath);
+        if (token is null)
+        {
+            LogNoToken(logger);
+            return ExitCodes.NoToken;
+        }
+
         DeviceCredentials enrolled;
         try
         {
-            enrolled = await client.EnrollAsync(command.ServerUrl, command.EnrollmentToken, DeviceIdentity.Read(), cancellationToken)
+            enrolled = await client.EnrollAsync(command.ServerUrl, token, DeviceIdentity.Read(), cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (EnrollmentException exception)
@@ -102,6 +114,11 @@ internal sealed partial class EnrollCommandRunner(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Already enrolled ({CredentialsFile} exists); keeping that enrollment and its server URL.")]
     private static partial void LogKeptExisting(ILogger logger, string credentialsFile);
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "No enrollment token: none was given, and the installer's file name has none. Download the installer again from the dashboard after creating a token, or pass ENROLLMENTTOKEN.")]
+    private static partial void LogNoToken(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Enrollment failed: {Reason}")]
     private static partial void LogEnrollmentFailed(ILogger logger, string reason);

@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The CtrlSmart agent MSI (ADR-0010). It installs both executables to Program Files, registers
-  the CtrlSmartAgent service (LocalSystem, automatic start, restart on failure), enrolls the
-  machine when ENROLLMENTTOKEN is given, and starts the service. It contains no WiX custom-action
-  code: its two custom actions run the agent itself and Windows' sc.exe.
+  The CtrlSmart agent MSI (ADR-0010, ADR-0011). It installs both executables to Program Files,
+  registers the CtrlSmartAgent service (LocalSystem, automatic start, restart on failure), enrolls
+  the machine and starts the service. It contains no WiX custom-action code: its two custom
+  actions run the agent itself and Windows' sc.exe.
 
-    msiexec /i CtrlSmart.Agent-<version>-x64.msi SERVERURL=https://agent.example.com ENROLLMENTTOKEN=<token>
+  The server URL is built in (build-msi.ps1 -ServerUrl). The token comes from the file name of an
+  installer the dashboard downloaded with one (CtrlSmart.Agent-<version>-x64_<token>.msi), so
+  running that file is enough; or from the command line:
+
+    msiexec /i CtrlSmart.Agent-<version>-x64.msi ENROLLMENTTOKEN=<token> [SERVERURL=<agent URL>]
 
   The agent creates everything in ProgramData (config, credentials, logs), not the MSI, so
   uninstalling keeps the enrollment and a later install without a token reuses it.
@@ -25,10 +29,18 @@
         DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <!-- Set on the msiexec command line. Secure lets them reach the elevated part of the install;
-         Hidden keeps the token out of MSI logs. -->
+    <!-- Can be set on the msiexec command line. Secure lets them reach the elevated part of the
+         install; Hidden keeps the token out of MSI logs. -->
+<?if $(var.ServerUrl) != "" ?>
+    <Property Id="SERVERURL" Value="$(var.ServerUrl)" Secure="yes" />
+<?else?>
     <Property Id="SERVERURL" Secure="yes" />
+<?endif?>
     <Property Id="ENROLLMENTTOKEN" Secure="yes" Hidden="yes" />
+
+    <!-- The installer's file name carries a token (ADR-0011). Windows Installer conditions can only
+         test for a substring; the agent parses the name properly. -->
+    <SetProperty Id="TOKENINFILENAME" Value="1" Before="LaunchConditions" Sequence="both" Condition="OriginalDatabase &gt;&lt; &quot;-x64_&quot;" />
     <Property Id="ARPNOMODIFY" Value="1" />
 
     <!-- agent.json exists once the machine has enrolled. Without it, the service cannot start,
@@ -39,12 +51,13 @@
       </DirectorySearch>
     </Property>
 
+    <!-- An upgrade keeps the existing enrollment, so it needs no token. -->
     <Launch
-        Condition="Installed OR ENROLLMENTTOKEN OR AGENTCONFIG"
-        Message="This machine is not enrolled. Install with ENROLLMENTTOKEN=&lt;token&gt; and SERVERURL=&lt;agent URL&gt;; the dashboard's Enrollment page shows the command." />
+        Condition="Installed OR WIX_UPGRADE_DETECTED OR ENROLLMENTTOKEN OR TOKENINFILENAME OR AGENTCONFIG"
+        Message="This machine is not enrolled. Download the installer from the dashboard's Enrollment page after creating a token, or install with ENROLLMENTTOKEN=&lt;token&gt;." />
     <Launch
-        Condition="Installed OR NOT ENROLLMENTTOKEN OR SERVERURL"
-        Message="ENROLLMENTTOKEN needs SERVERURL, the agent URL (for example https://agent.example.com)." />
+        Condition="Installed OR SERVERURL OR NOT (ENROLLMENTTOKEN OR TOKENINFILENAME)"
+        Message="This installer has no server URL built in. Install with SERVERURL=&lt;agent URL&gt; (for example https://agent.example.com)." />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="CompanyFolder" Name="CtrlSmart">
@@ -56,14 +69,15 @@
       <ComponentGroupRef Id="AgentFiles" />
     </Feature>
 
-    <!-- Runs as SYSTEM once the files are in place and before the service starts.
-         With keep-existing, an install with a token on an enrolled machine keeps that
-         enrollment instead of failing. HideTarget keeps the command line, which holds the token, out of
-         the MSI log. A refused token fails the install, and the agent's enroll log says why. -->
+    <!-- Runs as SYSTEM once the files are in place and before the service starts. The agent uses
+         ENROLLMENTTOKEN if given, else the token in the installer's file name. With keep-existing,
+         an install on an enrolled machine keeps that enrollment instead of failing. HideTarget
+         keeps the command line, which holds the token, out of the MSI log. A refused token fails
+         the install, and the agent's enroll log says why. -->
     <CustomAction
         Id="EnrollAgent"
         FileRef="ServiceExe"
-        ExeCommand="enroll --keep-existing --server-url &quot;[SERVERURL]&quot; --token &quot;[ENROLLMENTTOKEN]&quot;"
+        ExeCommand="enroll --keep-existing --server-url &quot;[SERVERURL]&quot; --token &quot;[ENROLLMENTTOKEN]&quot; --installer-path &quot;[OriginalDatabase]&quot;"
         Execute="deferred"
         Impersonate="no"
         Return="check"
@@ -83,7 +97,7 @@
 
     <InstallExecuteSequence>
       <Custom Action="ConfigureServiceRecovery" After="InstallServices" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
-      <Custom Action="EnrollAgent" Before="StartServices" Condition="ENROLLMENTTOKEN AND NOT (REMOVE~=&quot;ALL&quot;)" />
+      <Custom Action="EnrollAgent" Before="StartServices" Condition="(ENROLLMENTTOKEN OR TOKENINFILENAME) AND NOT (REMOVE~=&quot;ALL&quot;)" />
     </InstallExecuteSequence>
   </Package>
 

@@ -20,22 +20,27 @@ internal abstract record AgentCommand
 internal sealed record RunCommand : AgentCommand;
 
 /// <summary>
-/// <c>enroll --server-url &lt;url&gt; --token &lt;token&gt; [--force | --keep-existing]</c>: write the
-/// config, exchange the token for device credentials and store them. Run once by the install
-/// script or the MSI, elevated.
+/// <c>enroll --server-url &lt;url&gt; (--token &lt;token&gt; | --installer-path &lt;msi&gt;) [--force | --keep-existing]</c>:
+/// write the config, exchange the token for device credentials and store them. Run once by the
+/// install script or the MSI, elevated.
 /// </summary>
 /// <param name="ServerUrl">The agent API base URL.</param>
-/// <param name="EnrollmentToken">The one-time token. Kept in memory only.</param>
+/// <param name="EnrollmentToken">The one-time token, or empty to take it from <paramref name="InstallerPath"/>. Kept in memory only.</param>
 /// <param name="Force">Replace existing credentials (creates a new device on the server).</param>
 /// <param name="KeepExisting">
 /// When already enrolled, keep that enrollment and succeed. The MSI passes it, so reinstalling
 /// or upgrading with a token on an enrolled machine works instead of failing the install.
 /// </param>
-internal sealed record EnrollCommand(Uri ServerUrl, string EnrollmentToken, bool Force, bool KeepExisting = false) : AgentCommand
+/// <param name="InstallerPath">
+/// The MSI being installed. When no token is given, it is read from the file name of an
+/// installer the dashboard downloaded with one built in (ADR-0011). The path holds the token.
+/// </param>
+internal sealed record EnrollCommand(
+    Uri ServerUrl, string EnrollmentToken, bool Force, bool KeepExisting = false, string? InstallerPath = null) : AgentCommand
 {
     /// <inheritdoc />
     public override string ToString() =>
-        $"EnrollCommand {{ ServerUrl = {ServerUrl}, EnrollmentToken = [redacted], Force = {Force}, KeepExisting = {KeepExisting} }}";
+        $"EnrollCommand {{ ServerUrl = {ServerUrl}, EnrollmentToken = [redacted], Force = {Force}, KeepExisting = {KeepExisting}, InstallerPath = {(InstallerPath is null ? "null" : "[redacted]")} }}";
 }
 
 /// <summary>The arguments could not be understood.</summary>
