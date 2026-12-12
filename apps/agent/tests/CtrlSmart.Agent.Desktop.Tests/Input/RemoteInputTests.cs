@@ -11,7 +11,7 @@ public sealed class RemoteInputTests : IDisposable
 
     public RemoteInputTests()
     {
-        _input = new RemoteInput(_injector, NullLogger.Instance);
+        _input = new RemoteInput(_injector, NullLogger.Instance, typingPause: TimeSpan.Zero);
         _input.SetEnabled(true);
     }
 
@@ -23,6 +23,29 @@ public sealed class RemoteInputTests : IDisposable
         _input.SetEnabled(false);
 
         _input.Apply(Message("input.move", """{"x":0.5,"y":0.5}"""));
+
+        Assert.Empty(_injector.Calls);
+    }
+
+    [Fact]
+    public async Task Text_IsTypedInChunksWithOneEnterPerLineBreak()
+    {
+        var line = new string('a', TextTyper.ChunkLength);
+
+        // The JSON escapes \r\n, so the text holds a real CR LF.
+        _input.Apply(Message("input.text", $$"""{"text":"{{line}}b\r\nc"}"""));
+        await _input.TypingIdle.WaitAsync(Wait.Timeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal([$"text {line}", "text b\nc"], _injector.Calls);
+    }
+
+    [Fact]
+    public async Task Text_WhileControlIsOff_IsNotTyped()
+    {
+        _input.SetEnabled(false);
+
+        _input.Apply(Message("input.text", """{"text":"secret"}"""));
+        await _input.TypingIdle.WaitAsync(Wait.Timeout, TestContext.Current.CancellationToken);
 
         Assert.Empty(_injector.Calls);
     }
@@ -50,6 +73,7 @@ public sealed class RemoteInputTests : IDisposable
     [InlineData("input.key", """{"code":"NoSuchKey","pressed":true}""")]
     [InlineData("session.end", """{"reason":"error"}""")]
     [InlineData("future.input", """{}""")]
+    [InlineData("input.text", """{"text":""}""")]
     public void InvalidOrUnknownMessages_AreIgnored(string type, string payload)
     {
         _input.Apply(Message(type, payload));

@@ -63,10 +63,9 @@ Install as a real service with the MSI, built by `scripts/build-msi.ps1` and dow
 
 - Primary monitor only.
 - Console session only (no RDP sessions).
-- Requires a signed-in user. No login screen, no UAC prompts.
-- Remote input reaches only the normal desktop: not UAC prompts, the lock screen or the sign-in screen (secure desktop, M5), and Ctrl+Alt+Del cannot be sent. In dev mode, Windows also blocks input to elevated windows (ADR-0009).
+- Requires a signed-in user: a session cannot start at the sign-in screen with nobody signed in. Once a user is signed in, the installed agent shows and controls the Ctrl+Alt+Del screen, UAC prompts and the lock screen (ADR-0012).
+- In dev mode the helper runs as you, so it stays on your normal desktop, Windows blocks input to elevated windows (ADR-0009), and the toolbar's Ctrl+Alt+Del, Sign out, Restart and Shut down are only logged. **Lock is real**: it locks your PC.
 - STUN only. Fails behind symmetric NAT or strict firewalls until TURN arrives in M5.
 - The remote mouse pointer is not drawn: Desktop Duplication frames do not include it (ADR-0006).
-- A locked workstation, the sign-in screen and UAC prompts are not shown (secure desktop, M5).
 - Displays larger than 1920×1080 are scaled down to fit it.
 - Windows "N" editions need the Media Feature Pack (Media Foundation), or sessions fail with `helper_failed`.

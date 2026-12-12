@@ -43,6 +43,18 @@ export const inputKeyPayloadSchema = z.object({
 /** Release every key and button the agent is holding down for this viewer. */
 export const inputReleasePayloadSchema = z.object({});
 
+/** Longest text one `input.text` may carry, in UTF-16 code units (JavaScript string length). */
+export const MAX_INPUT_TEXT_LENGTH = 4000;
+
+/**
+ * Text to type on the endpoint as characters, not physical keys ("paste as keystrokes",
+ * ADR-0012), so the result does not depend on either side's keyboard layout. Line breaks
+ * press Enter and tabs press Tab.
+ */
+export const inputTextPayloadSchema = z.object({
+  text: z.string().min(1).max(MAX_INPUT_TEXT_LENGTH),
+});
+
 export const inputMoveMessageSchema = envelopeSchema.extend({
   type: z.literal(MESSAGE_TYPES.inputMove),
   payload: inputMovePayloadSchema,
@@ -63,9 +75,14 @@ export const inputReleaseMessageSchema = envelopeSchema.extend({
   type: z.literal(MESSAGE_TYPES.inputRelease),
   payload: inputReleasePayloadSchema,
 });
+export const inputTextMessageSchema = envelopeSchema.extend({
+  type: z.literal(MESSAGE_TYPES.inputText),
+  payload: inputTextPayloadSchema,
+});
 
 export type MouseButton = (typeof MOUSE_BUTTONS)[number];
 export type InputMovePayload = z.infer<typeof inputMovePayloadSchema>;
 export type InputButtonPayload = z.infer<typeof inputButtonPayloadSchema>;
 export type InputWheelPayload = z.infer<typeof inputWheelPayloadSchema>;
 export type InputKeyPayload = z.infer<typeof inputKeyPayloadSchema>;
+export type InputTextPayload = z.infer<typeof inputTextPayloadSchema>;

@@ -19,6 +19,7 @@ public sealed class ScreenSessionTests : IDisposable
     private readonly FakeIndicator _indicator = new();
     private readonly RecordingInjector _injector = new();
     private readonly ScreenSession _session;
+    private int _locks;
 
     public ScreenSessionTests()
     {
@@ -30,7 +31,8 @@ public sealed class ScreenSessionTests : IDisposable
             },
             CreateStreamer: () => _streamer,
             CreateTransport: _ => _transport,
-            Injector: _injector);
+            Injector: _injector,
+            LockSession: () => Interlocked.Increment(ref _locks));
         _session = new ScreenSession(SessionId, _pipe, parts, FastTimeouts, NullLogger.Instance);
     }
 
@@ -117,6 +119,24 @@ public sealed class ScreenSessionTests : IDisposable
 
         // KeyA arrived before control was on and was ignored; KeyB was released when control went off.
         Assert.Equal(["key 30 down", "key 30 up"], _injector.Calls);
+        _pipe.ServiceCloses();
+        await run.WaitAsync(Wait.Timeout, Token);
+    }
+
+    [Fact]
+    public async Task LockCommand_LocksOnlyWhileControlling()
+    {
+        var run = await StartLiveAsync();
+        _pipe.ServiceSends(Command(SessionCommands.Lock));
+        _pipe.ServiceSends(Control(enabled: true));
+        await WaitUntilAsync(() => _indicator.Text!.Contains("controlling", StringComparison.Ordinal));
+
+        // Commands the service runs itself are never the helper's to act on.
+        _pipe.ServiceSends(Command(SessionCommands.Restart));
+        _pipe.ServiceSends(Command(SessionCommands.Lock));
+        await WaitUntilAsync(() => Volatile.Read(ref _locks) > 0);
+
+        Assert.Equal(1, Volatile.Read(ref _locks));
         _pipe.ServiceCloses();
         await run.WaitAsync(Wait.Timeout, Token);
     }
@@ -228,6 +248,12 @@ public sealed class ScreenSessionTests : IDisposable
             await Task.Delay(10, Token);
         }
     }
+
+    private static string Control(bool enabled) =>
+        Frame(MessageTypes.SessionControl, new SessionControlPayload(enabled), ProtocolJsonContext.Default.SessionControlPayload);
+
+    private static string Command(string command) =>
+        Frame(MessageTypes.SessionCommand, new SessionCommandPayload(command), ProtocolJsonContext.Default.SessionCommandPayload);
 
     private static string Frame<TPayload>(
         string type, TPayload payload, System.Text.Json.Serialization.Metadata.JsonTypeInfo<TPayload> contract) =>

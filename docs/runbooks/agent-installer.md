@@ -48,6 +48,8 @@ On a test machine (not one you depend on), check each step before uploading:
 | Reinstall without token | `msiexec /i CtrlSmart.Agent-<version>-x64.msi` | Completes; same device, still online |
 | Uninstall | `msiexec /x CtrlSmart.Agent-<version>-x64.msi` | Service and `C:\Program Files\CtrlSmart\Agent` gone; `C:\ProgramData\CtrlSmart` kept |
 | Bad token | Install with a revoked token | Fails and rolls back; `C:\ProgramData\CtrlSmart\logs\enroll-*.log` says why |
+| Ctrl+Alt+Del policy | `reg query HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System /v SoftwareSASGeneration` after install | `0x3` (unless it was already set to something else, which is kept) |
+| Toolbar commands | Connect, **Take control**, then press **Ctrl+Alt+Del**; sign in to UAC or unlock the screen through the viewer; then **Power → Restart** | The security screen, UAC and lock screen show and accept input; the machine restarts with CtrlSmart's message; `session.command_sent` rows in `audit_events` |
 
 ## 4. Upload
 
@@ -110,4 +112,6 @@ Then install the MSI without a token: `msiexec /i CtrlSmart.Agent-<version>-x64.
 | **Download installer** says the token is revoked, expired or used up | Create a new token; the old one cannot enroll anything |
 | `WIX7015` while building | The WiX v7 EULA has not been accepted on this machine (step 2) |
 | Installed, device offline | `C:\ProgramData\CtrlSmart\logs\service-*.log` |
+| **Ctrl+Alt+Del** does nothing | `SoftwareSASGeneration` is 0 or 2 (set by an administrator or Group Policy, so the MSI left it). Set it to 1 or 3, or ask whoever owns the policy |
+| Power actions or Ctrl+Alt+Del do nothing, no error | Control was off, or the command failed on the agent: `C:\ProgramData\CtrlSmart\logs\service-*.log` |
 | Download link missing on the dashboard | Nothing uploaded yet, or the file name does not match `CtrlSmart.Agent-<x.y.z>-x64.msi` |

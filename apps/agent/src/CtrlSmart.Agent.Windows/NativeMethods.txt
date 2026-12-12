@@ -58,3 +58,19 @@ WM_DESTROY
 // Keeping the display on (and waking it) while streaming
 SetThreadExecutionState
 SendInput
+
+// Following the input desktop (Ctrl+Alt+Del screen, UAC, lock screen) for capture and input
+OpenInputDesktop
+SetThreadDesktop
+GetUserObjectInformation
+CloseDesktop
+
+// Session commands (ADR-0012)
+SendSAS
+LockWorkStation
+WTSLogoffSession
+InitiateShutdown
+LookupPrivilegeValue
+AdjustTokenPrivileges
+SE_SHUTDOWN_NAME
+WIN32_ERROR

@@ -11,9 +11,10 @@ namespace CtrlSmart.Agent.Desktop.Input;
 /// Applies the viewer's input messages from the data channel (ADR-0009): only while control is
 /// on, only messages that pass validation, and never leaving a key or button held down. Turning
 /// control off, <c>input.release</c> and disposal release everything this session pressed.
-/// Called from the data channel's thread and the pipe's, so all state is behind one lock.
+/// <c>input.text</c> is typed in the background (ADR-0012); turning control off stops it.
+/// Called from the data channel's thread, the pipe's and the typing task, so all state is behind one lock.
 /// </summary>
-internal sealed partial class RemoteInput(IInputInjector injector, ILogger logger) : IDisposable
+internal sealed partial class RemoteInput : IDisposable
 {
     /// <summary>Distinct reasons for ignoring input that get logged, so a bad viewer cannot flood the log.</summary>
     private const int MaxReportedDrops = 20;
@@ -22,8 +23,28 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
     private readonly HashSet<KeyScanCode> _heldKeys = [];
     private readonly HashSet<PointerButton> _heldButtons = [];
     private readonly HashSet<string> _reportedDrops = new(StringComparer.Ordinal);
+    private readonly IInputInjector _injector;
+    private readonly ILogger _logger;
+    private readonly TextTyper _typer;
     private bool _enabled;
     private bool _refused;
+
+    /// <summary>Creates it with control off.</summary>
+    public RemoteInput(IInputInjector injector, ILogger logger)
+        : this(injector, logger, TextTyper.DefaultPause)
+    {
+    }
+
+    /// <summary>Creates it with control off, pausing <paramref name="typingPause"/> between typed chunks.</summary>
+    public RemoteInput(IInputInjector injector, ILogger logger, TimeSpan typingPause)
+    {
+        _injector = injector;
+        _logger = logger;
+        _typer = new TextTyper(TypeChunk, typingPause);
+    }
+
+    /// <summary>Completes once all text received so far has been typed or dropped.</summary>
+    public Task TypingIdle => _typer.Idle;
 
     /// <summary>Switches control on or off (<c>session.control</c>). Off releases everything held.</summary>
     public void SetEnabled(bool enabled)
@@ -38,11 +59,12 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
             _enabled = enabled;
             if (!enabled)
             {
+                _typer.Cancel();
                 ReleaseHeld();
             }
         }
 
-        LogControl(logger, enabled ? "on" : "off");
+        LogControl(_logger, enabled ? "on" : "off");
     }
 
     /// <summary>Applies one data channel message (a protocol envelope).</summary>
@@ -73,6 +95,7 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
         lock (_gate)
         {
             _enabled = false;
+            _typer.Cancel();
             ReleaseHeld();
         }
     }
@@ -82,13 +105,13 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
         switch (payload)
         {
             case InputMovePayload { IsValid: true } move:
-                Inject(() => injector.MoveTo(move.X, move.Y));
+                Inject(() => _injector.MoveTo(move.X, move.Y));
                 break;
             case InputButtonPayload { IsValid: true } button:
                 PressButton(ToPointerButton(button.Button), button.Pressed);
                 break;
             case InputWheelPayload { IsValid: true } wheel:
-                Inject(() => injector.Wheel(wheel.Dx, wheel.Dy));
+                Inject(() => _injector.Wheel(wheel.Dx, wheel.Dy));
                 break;
             case InputKeyPayload { IsValid: true } key when KeyScanCodes.TryGet(key.Code, out var scanCode):
                 PressKey(scanCode, key.Pressed);
@@ -98,6 +121,11 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
                 break;
             case InputReleasePayload:
                 ReleaseHeld();
+                break;
+            case InputTextPayload { IsValid: true } text when !_typer.Enqueue(text.Text):
+                Drop("text while too much is still being typed");
+                break;
+            case InputTextPayload { IsValid: true }:
                 break;
             default:
                 Drop($"invalid or misplaced {payload.GetType().Name}");
@@ -109,7 +137,7 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
     {
         // A release is sent even if this session did not press the button: harmless, and it
         // lets the viewer recover from a press that happened before control was on.
-        if (Inject(() => injector.Button(button, pressed)))
+        if (Inject(() => _injector.Button(button, pressed)))
         {
             Track(_heldButtons, button, pressed);
         }
@@ -117,9 +145,18 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
 
     private void PressKey(KeyScanCode key, bool pressed)
     {
-        if (Inject(() => injector.Key(key, pressed)))
+        if (Inject(() => _injector.Key(key, pressed)))
         {
             Track(_heldKeys, key, pressed);
+        }
+    }
+
+    /// <summary>Types one chunk for <see cref="TextTyper"/>, if control is still on. False stops typing.</summary>
+    private bool TypeChunk(string chunk)
+    {
+        lock (_gate)
+        {
+            return _enabled && Inject(() => _injector.Text(chunk));
         }
     }
 
@@ -127,12 +164,12 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
     {
         foreach (var key in _heldKeys)
         {
-            Inject(() => injector.Key(key, pressed: false));
+            Inject(() => _injector.Key(key, pressed: false));
         }
 
         foreach (var button in _heldButtons)
         {
-            Inject(() => injector.Button(button, pressed: false));
+            Inject(() => _injector.Button(button, pressed: false));
         }
 
         _heldKeys.Clear();
@@ -148,7 +185,7 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
             if (_refused)
             {
                 _refused = false;
-                LogInputAccepted(logger);
+                LogInputAccepted(_logger);
             }
 
             return true;
@@ -158,7 +195,7 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
             if (!_refused)
             {
                 _refused = true;
-                LogInputRefused(logger, exception.NativeErrorCode);
+                LogInputRefused(_logger, exception.NativeErrorCode);
             }
 
             return false;
@@ -169,7 +206,7 @@ internal sealed partial class RemoteInput(IInputInjector injector, ILogger logge
     {
         if (_reportedDrops.Count < MaxReportedDrops && _reportedDrops.Add(reason))
         {
-            LogDropped(logger, reason);
+            LogDropped(_logger, reason);
         }
     }
 

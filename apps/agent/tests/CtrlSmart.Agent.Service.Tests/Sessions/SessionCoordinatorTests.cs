@@ -13,12 +13,17 @@ public sealed class SessionCoordinatorTests : IAsyncLifetime
     private readonly FakeServerChannel _server = new();
     private readonly FakeHelperConnection _helper = new();
     private readonly FakeHelperLauncher _launcher = new();
+    private readonly FakeMachineCommands _machine = new();
     private readonly SessionCoordinator _coordinator;
 
     public SessionCoordinatorTests()
     {
         _launcher.Result = new HelperLaunched(_helper);
-        _coordinator = new SessionCoordinator(_launcher, _server, NullLogger<SessionCoordinator>.Instance);
+        _coordinator = new SessionCoordinator(
+            _launcher,
+            _server,
+            new SessionCommandRunner(_machine, NullLogger<SessionCommandRunner>.Instance),
+            NullLogger<SessionCoordinator>.Instance);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -78,6 +83,63 @@ public sealed class SessionCoordinatorTests : IAsyncLifetime
 
         var forwarded = await _helper.NextToHelperAsync();
         Assert.Equal(new SessionControlPayload(Enabled: true), forwarded.Payload);
+    }
+
+    [Fact]
+    public async Task Command_WithoutControl_IsIgnored()
+    {
+        Assert.Contains(MessageTypes.SessionCommand, _coordinator.MessageTypes);
+        await StartLiveSessionAsync();
+
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Command(SessionId, SessionCommands.Restart)), Token);
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Command(SessionId, SessionCommands.Lock)), Token);
+        await ControlAsync(enabled: true);
+        await ControlAsync(enabled: false);
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Command(SessionId, SessionCommands.ShutDown)), Token);
+
+        Assert.Empty(_machine.Calls);
+        Assert.False(_helper.HasPendingToHelper);
+    }
+
+    [Theory]
+    [InlineData(SessionCommands.CtrlAltDel)]
+    [InlineData(SessionCommands.SignOut)]
+    [InlineData(SessionCommands.Restart)]
+    [InlineData(SessionCommands.ShutDown)]
+    public async Task MachineCommand_WithControl_RunsInTheService(string command)
+    {
+        await StartLiveSessionAsync();
+        await ControlAsync(enabled: true);
+
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Command(SessionId, command)), Token);
+
+        Assert.Equal([command], _machine.Calls);
+        Assert.False(_helper.HasPendingToHelper);
+    }
+
+    [Fact]
+    public async Task Lock_WithControl_GoesToTheHelper()
+    {
+        await StartLiveSessionAsync();
+        await ControlAsync(enabled: true);
+
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Command(SessionId, SessionCommands.Lock)), Token);
+
+        Assert.Equal(new SessionCommandPayload(SessionCommands.Lock), (await _helper.NextToHelperAsync()).Payload);
+        Assert.Empty(_machine.Calls);
+    }
+
+    [Fact]
+    public async Task MachineCommand_Refused_IsLoggedAndTheSessionGoesOn()
+    {
+        await StartLiveSessionAsync();
+        await ControlAsync(enabled: true);
+        _machine.Refuse = true;
+
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Command(SessionId, SessionCommands.Restart)), Token);
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Answer(SessionId)), Token);
+
+        Assert.Equal(MessageTypes.SignalAnswer, (await _helper.NextToHelperAsync()).Envelope!.Type);
     }
 
     [Fact]
@@ -203,6 +265,13 @@ public sealed class SessionCoordinatorTests : IAsyncLifetime
         var end = await _helper.NextToHelperAsync();
         Assert.Equal(SessionEndReasons.AgentClosed, ((SessionEndPayload)end.Payload!).Reason);
         await _helper.Disposed.Task.WaitAsync(Wait.Timeout, Token);
+    }
+
+    /// <summary>Switches control and takes the forwarded copy off the helper's queue.</summary>
+    private async Task ControlAsync(bool enabled)
+    {
+        await _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Control(SessionId, enabled)), Token);
+        Assert.Equal(MessageTypes.SessionControl, (await _helper.NextToHelperAsync()).Envelope!.Type);
     }
 
     private Task RequestAsync() => _coordinator.HandleAsync(SessionFrames.Inbound(SessionFrames.Request(SessionId)), Token);

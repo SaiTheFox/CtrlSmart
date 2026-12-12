@@ -44,6 +44,16 @@ internal static class ServiceHost
         services.AddSingleton<MessageDispatcher>();
         services.AddSingleton<IMessageHandler, ErrorMessageHandler>();
         services.AddSingleton<IHelperLauncher, WindowsHelperLauncher>();
+        services.AddSingleton<SessionCommandRunner>();
+        if (environment.IsDevMode)
+        {
+            services.AddSingleton<IMachineCommands, LoggedMachineCommands>();
+        }
+        else
+        {
+            services.AddSingleton<IMachineCommands, WindowsMachineCommands>();
+        }
+
         services.AddSingleton<SessionCoordinator>();
         services.AddSingleton<IMessageHandler>(provider => provider.GetRequiredService<SessionCoordinator>());
         services.AddHostedService<AgentLifetimeService>();

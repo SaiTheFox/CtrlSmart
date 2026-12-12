@@ -29,6 +29,9 @@ public static class MessageTypes
     /// <summary>Viewer → agent: control on or off. Payload: <see cref="Messages.SessionControlPayload"/>.</summary>
     public const string SessionControl = "session.control";
 
+    /// <summary>Viewer → agent: run a command on the endpoint. Payload: <see cref="Messages.SessionCommandPayload"/>.</summary>
+    public const string SessionCommand = "session.command";
+
     /// <summary>Agent → viewer. Payload: <see cref="Messages.SdpPayload"/>.</summary>
     public const string SignalOffer = "signal.offer";
 
@@ -52,6 +55,9 @@ public static class MessageTypes
 
     /// <summary>Viewer → agent over the data channel. Payload: <see cref="Messages.InputReleasePayload"/>.</summary>
     public const string InputRelease = "input.release";
+
+    /// <summary>Viewer → agent over the data channel. Payload: <see cref="Messages.InputTextPayload"/>.</summary>
+    public const string InputText = "input.text";
 }
 
 /// <summary>

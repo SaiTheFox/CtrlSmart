@@ -10,6 +10,7 @@ export const AUDIT_ACTIONS = {
   sessionStarted: "session.started",
   sessionEnded: "session.ended",
   sessionControlChanged: "session.control_changed",
+  sessionCommandSent: "session.command_sent",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

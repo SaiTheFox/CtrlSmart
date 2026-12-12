@@ -163,6 +163,8 @@ internal sealed class RecordingInjector : IInputInjector
     public void Key(KeyScanCode key, bool pressed) =>
         Record($"key {key.Code:X2}{(key.Extended ? "e" : string.Empty)} {(pressed ? "down" : "up")}");
 
+    public void Text(string text) => Record($"text {text}");
+
     private void Record(string call)
     {
         if (Refuse)

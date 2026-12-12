@@ -7,10 +7,12 @@ import {
   inputKeyMessageSchema,
   inputMoveMessageSchema,
   inputReleaseMessageSchema,
+  inputTextMessageSchema,
   inputWheelMessageSchema,
 } from "./messages/input";
 import {
   sessionAcceptedMessageSchema,
+  sessionCommandMessageSchema,
   sessionControlMessageSchema,
   sessionEndMessageSchema,
   sessionRejectedMessageSchema,
@@ -32,6 +34,7 @@ export const messageSchema = z.discriminatedUnion("type", [
   sessionRejectedMessageSchema,
   sessionEndMessageSchema,
   sessionControlMessageSchema,
+  sessionCommandMessageSchema,
   signalOfferMessageSchema,
   signalAnswerMessageSchema,
   signalIceMessageSchema,
@@ -40,6 +43,7 @@ export const messageSchema = z.discriminatedUnion("type", [
   inputWheelMessageSchema,
   inputKeyMessageSchema,
   inputReleaseMessageSchema,
+  inputTextMessageSchema,
 ]);
 
 export type Message = z.infer<typeof messageSchema>;

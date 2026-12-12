@@ -1,0 +1,6 @@
+{
+  "v": 1,
+  "type": "input.text",
+  "id": "c5d6e7f8-a9b0-4c1d-be4f-5a6b7c8d9e0f",
+  "payload": { "text": "Grüße, \"CtrlSmart\"\tline one\nline two 😀" }
+}

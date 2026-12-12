@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using CtrlSmart.Agent.Protocol;
+using CtrlSmart.Agent.Protocol.Messages;
 using CtrlSmart.Agent.Service.Connection;
 using CtrlSmart.Agent.Service.Sessions;
 
@@ -61,9 +62,44 @@ internal sealed class FakeHelperConnection : IHelperConnection
     /// <summary>The helper closes its end of the pipe (exits).</summary>
     public void HelperCloses() => _fromHelper.Writer.TryComplete();
 
+    /// <summary>Whether the service sent the helper something not yet taken by <see cref="NextToHelperAsync"/>.</summary>
+    public bool HasPendingToHelper => _toHelper.Reader.TryPeek(out _);
+
     /// <summary>The next frame the service sent to the helper, parsed.</summary>
     public async Task<ParseResult> NextToHelperAsync() =>
         MessageParser.Parse(await _toHelper.Reader.ReadAsync().AsTask().WaitAsync(Wait.Timeout));
+}
+
+/// <summary>Records the machine commands that would have run; can be told to fail like Windows refusing.</summary>
+internal sealed class FakeMachineCommands : IMachineCommands
+{
+    private readonly List<string> _calls = [];
+
+    public bool Refuse { get; set; }
+
+    public IReadOnlyList<string> Calls => _calls;
+
+    public void SendCtrlAltDel() => Record(SessionCommands.CtrlAltDel);
+
+    public bool SignOutConsoleUser()
+    {
+        Record(SessionCommands.SignOut);
+        return true;
+    }
+
+    public void Restart() => Record(SessionCommands.Restart);
+
+    public void ShutDown() => Record(SessionCommands.ShutDown);
+
+    private void Record(string command)
+    {
+        if (Refuse)
+        {
+            throw new System.ComponentModel.Win32Exception(5, "Access is denied.");
+        }
+
+        _calls.Add(command);
+    }
 }
 
 /// <summary>Hands out a prepared result, or waits until cancelled when there is none.</summary>

@@ -32,6 +32,7 @@ internal sealed partial class HelperSession : IAsyncDisposable
     private IHelperConnection? _connection;
     private bool _accepted;
     private int _finished;
+    private volatile bool _controlEnabled;
 
     private HelperSession(Guid sessionId, IHelperLauncher launcher, IServerChannel server, ILogger logger)
     {
@@ -45,6 +46,16 @@ internal sealed partial class HelperSession : IAsyncDisposable
     /// <summary>The session this helper serves.</summary>
     public Guid SessionId { get; }
 
+    /// <summary>
+    /// Whether the technician has control, as the last <c>session.control</c> said (ADR-0009).
+    /// <c>session.command</c> is only run while it is on (ADR-0012).
+    /// </summary>
+    public bool ControlEnabled
+    {
+        get => _controlEnabled;
+        set => _controlEnabled = value;
+    }
+
     /// <summary>Completes when the session is over and the helper has exited.</summary>
     public Task Completion { get; private set; }
 
@@ -57,7 +68,10 @@ internal sealed partial class HelperSession : IAsyncDisposable
         return session;
     }
 
-    /// <summary>Passes a server message for this session (<c>signal.answer</c>, <c>signal.ice</c>, <c>session.control</c>) to the helper.</summary>
+    /// <summary>
+    /// Passes a server message for this session (<c>signal.answer</c>, <c>signal.ice</c>,
+    /// <c>session.control</c>, <c>session.command</c> <c>lock</c>) to the helper.
+    /// </summary>
     public async Task ForwardToHelperAsync(Envelope message, CancellationToken cancellationToken)
     {
         var connection = Volatile.Read(ref _connection);

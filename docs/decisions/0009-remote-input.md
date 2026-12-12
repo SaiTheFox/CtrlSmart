@@ -1,6 +1,6 @@
 # ADR-0009: Remote input
 
-- **Status:** Accepted (amended 2026-12-10: full-screen keyboard capture, click-through indicator)
+- **Status:** Accepted (amended 2026-12-10: full-screen keyboard capture, click-through indicator). Ctrl+Alt+Del and the secure desktop: ADR-0012.
 - **Date:** 2026-12-11
 
 ## Context

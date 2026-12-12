@@ -5,7 +5,9 @@ using CtrlSmart.Agent.Desktop.Ipc;
 using CtrlSmart.Agent.Desktop.Session;
 using CtrlSmart.Agent.Desktop.Streaming;
 using CtrlSmart.Agent.Desktop.Transport;
+using CtrlSmart.Agent.Windows.Desktops;
 using CtrlSmart.Agent.Windows.Indicator;
+using CtrlSmart.Agent.Windows.Sessions;
 using Microsoft.Extensions.Logging;
 using Serilog.Extensions.Logging;
 
@@ -27,11 +29,13 @@ var logger = loggerFactory.CreateLogger("CtrlSmart.Agent.Desktop");
 try
 {
     await using var pipe = await ServicePipe.ConnectAsync(commandLine.PipeName, CancellationToken.None);
+    using var inputThread = new InputDesktopThread("Remote input");
     var parts = new SessionParts(
         ShowIndicator: async (text, cancellationToken) => await SessionIndicatorWindow.ShowAsync(text, cancellationToken),
         CreateStreamer: () => ScreenStreamer.ForPrimaryDisplay(loggerFactory.CreateLogger<ScreenStreamer>()),
         CreateTransport: iceServers => new SipSorceryTransport(iceServers, loggerFactory.CreateLogger<SipSorceryTransport>()),
-        Injector: new WindowsInputInjector());
+        Injector: new WindowsInputInjector(inputThread),
+        LockSession: WorkstationLock.Lock);
     var session = new ScreenSession(commandLine.SessionId, pipe, parts, SessionTimeouts.Default, logger);
     return await session.RunAsync(CancellationToken.None) ? ExitOk : ExitFailed;
 }

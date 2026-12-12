@@ -13,6 +13,9 @@
 
   The agent creates everything in ProgramData (config, credentials, logs), not the MSI, so
   uninstalling keeps the enrollment and a later install without a token reuses it.
+
+  It also lets services send Ctrl+Alt+Del (ADR-0012), unless an administrator has configured that
+  policy themselves.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
@@ -51,6 +54,18 @@
       </DirectorySearch>
     </Property>
 
+    <!-- The "Disable or enable software Secure Attention Sequence" policy (ADR-0012), as a DWORD
+         reads "#<value>". Unset means only Ease of Access apps may send Ctrl+Alt+Del. -->
+    <Property Id="SASPOLICY">
+      <RegistrySearch
+          Id="SoftwareSasGeneration"
+          Root="HKLM"
+          Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+          Name="SoftwareSASGeneration"
+          Type="raw"
+          Bitness="always64" />
+    </Property>
+
     <!-- An upgrade keeps the existing enrollment, so it needs no token. -->
     <Launch
         Condition="Installed OR WIX_UPGRADE_DETECTED OR ENROLLMENTTOKEN OR TOKENINFILENAME OR AGENTCONFIG"
@@ -67,6 +82,7 @@
 
     <Feature Id="Agent" Title="CtrlSmart Agent">
       <ComponentGroupRef Id="AgentFiles" />
+      <ComponentRef Id="SoftwareSasPolicy" />
     </Feature>
 
     <!-- Runs as SYSTEM once the files are in place and before the service starts. The agent uses
@@ -128,5 +144,23 @@
         <File Id="HelperPdb" Source="$(var.PublishDirectory)desktop\CtrlSmart.Agent.Desktop.pdb" KeyPath="yes" />
       </Component>
     </ComponentGroup>
+
+    <!-- The toolbar's Ctrl+Alt+Del is SendSAS from the service, which Windows allows only when
+         this policy includes services. 3 is "Services and Ease of Access applications": the
+         default plus services. Only written when unset, or when it holds our own value (an
+         upgrade), so an administrator's choice wins; uninstalling removes what was written. -->
+    <Component
+        Id="SoftwareSasPolicy"
+        Directory="INSTALLFOLDER"
+        Bitness="always64"
+        Condition="NOT SASPOLICY OR SASPOLICY = &quot;#3&quot;">
+      <RegistryValue
+          Root="HKLM"
+          Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+          Name="SoftwareSASGeneration"
+          Type="integer"
+          Value="3"
+          KeyPath="yes" />
+    </Component>
   </Fragment>
 </Wix>

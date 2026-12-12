@@ -5,6 +5,7 @@ import {
   PROTOCOL_VERSION,
   parseMessage,
   type SdpPayload,
+  type SessionCommandPayload,
   type SessionControlPayload,
   type SessionEndReason,
 } from "@ctrlsmart/protocol";
@@ -14,7 +15,8 @@ export type ViewerMessage =
   | { type: typeof MESSAGE_TYPES.signalAnswer; payload: SdpPayload }
   | { type: typeof MESSAGE_TYPES.signalIce; payload: IcePayload }
   | { type: typeof MESSAGE_TYPES.sessionEnd; payload: { reason: SessionEndReason } }
-  | { type: typeof MESSAGE_TYPES.sessionControl; payload: SessionControlPayload };
+  | { type: typeof MESSAGE_TYPES.sessionControl; payload: SessionControlPayload }
+  | { type: typeof MESSAGE_TYPES.sessionCommand; payload: SessionCommandPayload };
 
 export type SignalingHandlers = {
   /** A valid message for this session. Anything else is dropped here. */

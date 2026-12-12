@@ -31,6 +31,7 @@ const VIEWER_RELAYED: ReadonlySet<MessageType> = new Set([
   MESSAGE_TYPES.signalIce,
   MESSAGE_TYPES.sessionEnd,
   MESSAGE_TYPES.sessionControl,
+  MESSAGE_TYPES.sessionCommand,
 ]);
 // `input.*` is in neither list on purpose: input travels peer to peer over the data channel
 // (ADR-0009), so the same messages arriving over a WebSocket are dropped.
@@ -60,6 +61,10 @@ export function decideRelay(input: {
   }
   if (from === "viewer" && input.viewerSessionId !== active.sessionId) {
     return { kind: "drop", reason: "viewer socket belongs to another session" };
+  }
+  // Commands act on the machine (ADR-0012), so like input they need the audited control switch.
+  if (message.type === MESSAGE_TYPES.sessionCommand && active.controlling !== true) {
+    return { kind: "drop", reason: "session.command needs control to be on" };
   }
   return { kind: "relay", to: from === "agent" ? "viewer" : "agent" };
 }

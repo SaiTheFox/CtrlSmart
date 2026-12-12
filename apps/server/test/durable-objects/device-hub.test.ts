@@ -143,6 +143,31 @@ describe("screen session signaling", () => {
     expect((await sessionRow(sessionId))?.input_enabled).toBe(1);
   });
 
+  it("relays and audits session.command only while control is on", async () => {
+    const { device, agent } = await connectAgent();
+    const { sessionId, ticket } = await createSession(device.deviceId);
+    const viewer = await openViewer(device.deviceId, ticket);
+    await agent.next("session.request");
+
+    // Before control: dropped, so the agent never sees the lock.
+    viewer.send(message("session.command", { command: "lock" }, sessionId));
+    viewer.send(message("session.control", { enabled: true }, sessionId));
+    await agent.next("session.control");
+    viewer.send(message("session.command", { command: "ctrl_alt_del" }, sessionId));
+
+    expect((await agent.next("session.command")).payload.command).toBe("ctrl_alt_del");
+    await vi.waitFor(async () => {
+      const { results } = await env.DB.prepare(
+        "SELECT actor, details_json FROM audit_events WHERE action = 'session.command_sent' AND target_id = ?",
+      )
+        .bind(sessionId)
+        .all<{ actor: string; details_json: string }>();
+      expect(results).toEqual([
+        { actor: "dev@localhost", details_json: JSON.stringify({ command: "ctrl_alt_del" }) },
+      ]);
+    });
+  });
+
   it("accepts each ticket once", async () => {
     const { device, agent } = await connectAgent();
     const { ticket } = await createSession(device.deviceId);

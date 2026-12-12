@@ -22,6 +22,7 @@ import {
   decideViewerAttach,
   endReasonColumn,
   type SessionOutcome,
+  setControl,
   startSession,
 } from "../core/sessions/session-state";
 import { TICKET_TTL_MS } from "../core/sessions/tickets";
@@ -278,6 +279,15 @@ export class DeviceHub extends DurableObject<Env> {
       });
     } else if (message.type === MESSAGE_TYPES.sessionControl) {
       await this.recordControl(active.sessionId, message.payload.enabled, actor);
+    } else if (message.type === MESSAGE_TYPES.sessionCommand) {
+      await auditRepo(this.env.DB).record({
+        actor,
+        action: AUDIT_ACTIONS.sessionCommandSent,
+        targetType: "remote_session",
+        targetId: active.sessionId,
+        at: systemClock(),
+        details: { command: message.payload.command },
+      });
     } else if (message.type === MESSAGE_TYPES.sessionRejected) {
       await this.finishSession(active, { kind: "rejected", reason: message.payload.reason }, actor);
     } else if (message.type === MESSAGE_TYPES.sessionEnd) {
@@ -292,6 +302,11 @@ export class DeviceHub extends DurableObject<Env> {
    */
   private recordControl(sessionId: string, enabled: boolean, actor: string): Promise<void> {
     return this.ctx.blockConcurrencyWhile(async () => {
+      // Re-read inside the block: the session may have changed since this message arrived.
+      const current = await this.activeSession();
+      if (current?.sessionId === sessionId) {
+        await this.ctx.storage.put(ACTIVE_SESSION_KEY, setControl(current, enabled));
+      }
       await auditRepo(this.env.DB).record({
         actor,
         action: AUDIT_ACTIONS.sessionControlChanged,

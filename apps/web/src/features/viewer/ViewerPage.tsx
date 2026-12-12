@@ -1,15 +1,18 @@
 import { useRef, useState } from "react";
-import { Link, useParams } from "react-router";
-import { PATHS } from "../../app/paths";
-import buttons from "../../shared/styles/buttons.module.css";
+import { useParams } from "react-router";
 import { useKeyboardLock } from "./input/use-keyboard-lock";
 import { useRemoteInput } from "./input/use-remote-input";
 import { ScreenVideo } from "./ScreenVideo";
 import { StatsOverlay } from "./StatsOverlay";
 import { describeSession } from "./session-messages";
 import { isFinished } from "./session-state";
+import { ConfirmDialog } from "./toolbar/ConfirmDialog";
+import { PasteDialog } from "./toolbar/PasteDialog";
+import { type PowerAction, powerConfirmation } from "./toolbar/power-actions";
+import { type ToolbarActions, ViewerToolbar } from "./toolbar/ViewerToolbar";
 import { useConnectionStats } from "./use-connection-stats";
 import { useDevice } from "./use-device";
+import { readClipboardText, useDeviceActions } from "./use-device-actions";
 import { useFullscreen } from "./use-fullscreen";
 import { useRemoteSession } from "./use-remote-session";
 import styles from "./ViewerPage.module.css";
@@ -21,83 +24,69 @@ export function ViewerPage() {
   const session = useRemoteSession(deviceId);
   const [showStats, setShowStats] = useState(false);
   const [actualSize, setActualSize] = useState(false);
-  const stage = useRef<HTMLDivElement>(null);
+  const [pendingPower, setPendingPower] = useState<PowerAction | null>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  // The whole viewer goes full screen, so the toolbar stays available there.
+  const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stats = useConnectionStats(session.getStats, showStats && session.state.kind === "live");
   const { state } = session;
   const finished = isFinished(state);
+  const hostname = device.data?.hostname ?? "Device";
   const display = state.kind === "live" || state.kind === "connecting" ? state.display : null;
   const canControl = state.kind === "live" && session.inputChannel !== null;
   const controlling = canControl && session.control;
   useRemoteInput(video, session.inputChannel, controlling);
-  const { fullscreen, enterFullscreen } = useFullscreen(stage);
+  const { fullscreen, enterFullscreen, exitFullscreen } = useFullscreen(root);
   useKeyboardLock(fullscreen && controlling);
+  const deviceActions = useDeviceActions({
+    channel: session.inputChannel,
+    sendCommand: session.sendCommand,
+    video,
+    controlling,
+  });
 
-  async function goFullscreen() {
-    await enterFullscreen();
-    // The toolbar button that had focus is hidden now: give the keys to the screen.
-    if (controlling) {
-      video.current?.focus();
+  function runPower(action: PowerAction) {
+    if (action === "disconnect") {
+      session.disconnect();
+    } else {
+      deviceActions.command(action);
     }
   }
 
+  const actions: ToolbarActions = {
+    toggleControl: () => session.setControl(!session.control),
+    ctrlAltDel: () => deviceActions.command("ctrl_alt_del"),
+    shortcut: deviceActions.shortcut,
+    paste: () => {
+      void readClipboardText().then((text) =>
+        text === null ? setPasteOpen(true) : deviceActions.typeText(text),
+      );
+    },
+    power: (action) =>
+      powerConfirmation(action, hostname) === null ? runPower(action) : setPendingPower(action),
+    toggleActualSize: () => setActualSize((value) => !value),
+    toggleStats: () => setShowStats((value) => !value),
+    toggleFullscreen: () => {
+      void (fullscreen ? exitFullscreen() : enterFullscreen()).then(deviceActions.refocus);
+    },
+    reconnect: session.reconnect,
+  };
+
   return (
-    <div className={styles.viewer}>
-      <header className={styles.toolbar}>
-        <Link to={PATHS.devices} className={styles.back}>
-          ← Devices
-        </Link>
-        <h1 className={styles.title}>{device.data?.hostname ?? "Device"}</h1>
-        <output className={styles[`state-${state.kind}`]}>{describeSession(state)}</output>
-        <div className={styles.actions}>
-          {finished ? (
-            <button type="button" className={buttons.primary} onClick={session.reconnect}>
-              Reconnect
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                className={controlling ? buttons.primary : buttons.button}
-                aria-pressed={controlling}
-                disabled={!canControl}
-                title="While on, the mouse and keyboard act on the device. Click the screen to type."
-                onClick={() => session.setControl(!session.control)}
-              >
-                {controlling ? "Stop control" : "Take control"}
-              </button>
-              <button
-                type="button"
-                className={buttons.button}
-                aria-pressed={actualSize}
-                onClick={() => setActualSize((value) => !value)}
-              >
-                {actualSize ? "Fit to window" : "Actual size"}
-              </button>
-              <button
-                type="button"
-                className={buttons.button}
-                aria-pressed={showStats}
-                onClick={() => setShowStats((value) => !value)}
-              >
-                Stats
-              </button>
-              <button
-                type="button"
-                className={buttons.button}
-                title="While you control the device in full screen, shortcuts such as the Windows key, Alt+Tab and Ctrl+W go to the device (Chrome and Edge). Hold Esc to leave full screen."
-                onClick={() => void goFullscreen()}
-              >
-                Full screen
-              </button>
-              <button type="button" className={buttons.danger} onClick={session.disconnect}>
-                Disconnect
-              </button>
-            </>
-          )}
-        </div>
-      </header>
-      <div ref={stage} className={actualSize ? styles.stageScroll : styles.stage}>
+    <div ref={root} className={styles.viewer}>
+      <ViewerToolbar
+        hostname={hostname}
+        state={state}
+        notice={deviceActions.notice}
+        canControl={canControl}
+        controlling={controlling}
+        fullscreen={fullscreen}
+        actualSize={actualSize}
+        showStats={showStats}
+        actions={actions}
+      />
+      <div className={actualSize ? styles.stageScroll : styles.stage}>
         {session.stream !== null && !finished ? (
           <ScreenVideo
             stream={session.stream}
@@ -110,6 +99,30 @@ export function ViewerPage() {
         )}
         {showStats && !finished && <StatsOverlay stats={stats} />}
       </div>
+      <ConfirmDialog
+        confirmation={pendingPower === null ? null : powerConfirmation(pendingPower, hostname)}
+        onConfirm={() => {
+          if (pendingPower !== null) {
+            runPower(pendingPower);
+          }
+          setPendingPower(null);
+        }}
+        onCancel={() => {
+          setPendingPower(null);
+          deviceActions.refocus();
+        }}
+      />
+      <PasteDialog
+        open={pasteOpen}
+        onType={(text) => {
+          setPasteOpen(false);
+          deviceActions.typeText(text);
+        }}
+        onCancel={() => {
+          setPasteOpen(false);
+          deviceActions.refocus();
+        }}
+      />
     </div>
   );
 }

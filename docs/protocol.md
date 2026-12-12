@@ -45,6 +45,7 @@ Update this document in the same PR as any protocol change.
 | `signal.ice` | Both ways | `candidate`, `sdpMid`, `sdpMLineIndex`, all present and nullable (`candidate: null` = end of candidates) | M3 |
 | `session.end` | Any → others | `reason`: `viewer_closed` \| `agent_closed` \| `timeout` \| `error` \| `revoked` | M3 |
 | `session.control` | Viewer → Server → Agent | `enabled`: boolean. Switches remote control on or off; every session starts view-only (ADR-0009). | M4 |
+| `session.command` | Viewer → Server → Agent | `command`: `ctrl_alt_del` \| `lock` \| `sign_out` \| `restart` \| `shut_down`. Runs one command on the endpoint, only while control is on (ADR-0012). | M5 |
 
 All `session.*` and `signal.*` messages carry `sessionId`. The agent offers and the viewer answers: the agent is the side with the media track (ADR-0006).
 
@@ -59,12 +60,13 @@ Mouse and keyboard input travels peer to peer over the session's WebRTC data cha
 | `input.wheel` | `dx`, `dy`: integers, −1200 to 1200, in Windows wheel units (120 = one notch). Positive `dy` scrolls down, positive `dx` right, as `WheelEvent`. |
 | `input.key` | `code`: a `KeyboardEvent.code` value (1–32 letters or digits, e.g. `KeyA`, `ShiftLeft`); `pressed`: boolean. Mapped to a scan code, so it names a physical key. |
 | `input.release` | (empty object) Release everything held, e.g. when the viewer loses focus. |
+| `input.text` | `text`: 1–4000 UTF-16 code units. Typed as characters, not keys, so the result does not depend on either side's keyboard layout ("paste as keystrokes", ADR-0012). Line breaks (`\n`, `\r\n` or `\r`) press Enter and tabs press Tab; other control characters are skipped. The agent types about 2,000 characters a second and queues at most 16,000; text beyond that is dropped. Turning control off stops typing. |
 
 The agent ignores, and logs, input that fails validation or names a key it does not know. Input over the data channel gets no `error` reply.
 
 ### Relay rules (DeviceHub)
 
-The server relays a message only between the agent and the viewer of the device's **one active session**, only in the direction the catalog lists, and only when its `sessionId` matches that session (and, for a viewer, the session its ticket admitted). Anything else is dropped and logged. `agent.hello` and `error` from the agent are handled by the server, never relayed. Logic: `apps/server/src/core/signaling/relay.ts`.
+The server relays a message only between the agent and the viewer of the device's **one active session**, only in the direction the catalog lists, and only when its `sessionId` matches that session (and, for a viewer, the session its ticket admitted). Anything else is dropped and logged. `agent.hello` and `error` from the agent are handled by the server, never relayed. `session.command` is relayed only while the session's control is on, as the last relayed `session.control` set it. Logic: `apps/server/src/core/signaling/relay.ts`.
 
 ### Session lifecycle
 
@@ -72,7 +74,7 @@ The server relays a message only between the agent and the viewer of the device'
 2. The viewer opens `GET /api/devices/:id/signal?ticket=…` (WebSocket). The DeviceHub admits each ticket once. If another session is active it replies `session.rejected { busy }`; if the agent is not connected, `session.rejected { agent_offline }`. Otherwise it sends `session.request` to the agent.
 3. The agent replies `session.accepted` (helper running) or `session.rejected`. **`started_at` is recorded when `session.accepted` arrives**: the protocol has no "media flowing" message, so acceptance is the start.
 4. Offer, answer and ICE are relayed until WebRTC connects; video then flows peer to peer and never touches the server.
-5. The viewer may send `session.control` at any time. The server relays it to the agent, sets `input_enabled` on the `remote_sessions` row the first time it is enabled, and records each change as a `session.control_changed` audit event.
+5. The viewer may send `session.control` at any time. The server relays it to the agent, sets `input_enabled` on the `remote_sessions` row the first time it is enabled, and records each change as a `session.control_changed` audit event. While control is on, the viewer may send `session.command`; the server relays it and records a `session.command_sent` audit event with the command. The agent checks control again before acting.
 6. Either side sends `session.end`, or a socket closes. When the viewer's socket closes the server sends `session.end { viewer_closed }` to the agent. When the agent's socket closes it sends `session.end { agent_closed }` to the viewer. `ended_at` and `end_reason` are recorded once; rejections are stored as `rejected:<reason>`.
 
 ### `error` codes
@@ -103,7 +105,7 @@ On the endpoint, the service and the desktop helper talk over a per-session name
 - **Framing:** a 4-byte little-endian length, then that many bytes of UTF-8 JSON holding a normal envelope (this document's format and schemas). At most 1 MiB per frame. A bad length or a truncated header ends the session.
 - **Order:** the service sends the `session.request` it received. The helper's first message must be `ipc.ready` for the same `sessionId`, within 10 s. Only then does the service send `session.accepted` to the server.
 - **Helper → service** after `ipc.ready`: only `signal.offer`, `signal.ice` and `session.end`, with the session's `sessionId`. Anything else is dropped and logged.
-- **Service → helper:** `session.request`, `signal.answer`, `signal.ice`, `session.control`, `session.end`.
+- **Service → helper:** `session.request`, `signal.answer`, `signal.ice`, `session.control`, `session.command` (only `lock`, which must run in the user's session; the service runs the other commands itself), `session.end`.
 - The service sends the server exactly one terminal message per session (`session.rejected` or `session.end`), whichever way the helper ends.
 
 | Type | Direction | Payload |

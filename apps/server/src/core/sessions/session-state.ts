@@ -9,6 +9,8 @@ export type ActiveSession = {
   technician: Technician;
   phase: "requested" | "accepted";
   requestedAt: number;
+  /** Whether the technician has control right now (ADR-0009). Absent in sessions stored before it existed. */
+  controlling?: boolean;
 };
 
 export type ViewerAttachDecision =
@@ -42,6 +44,11 @@ export function startSession(
 
 export function acceptSession(session: ActiveSession): ActiveSession {
   return { ...session, phase: "accepted" };
+}
+
+/** The session after the viewer switched control on or off (`session.control`). */
+export function setControl(session: ActiveSession, enabled: boolean): ActiveSession {
+  return { ...session, controlling: enabled };
 }
 
 /** How the `remote_sessions` row records the way a session finished. */

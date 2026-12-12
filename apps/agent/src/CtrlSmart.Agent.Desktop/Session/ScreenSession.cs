@@ -16,11 +16,13 @@ namespace CtrlSmart.Agent.Desktop.Session;
 /// <param name="CreateStreamer">Opens the display and the encoder.</param>
 /// <param name="CreateTransport">Creates the peer connection with the given ICE servers.</param>
 /// <param name="Injector">Puts the viewer's input on the desktop once control is on.</param>
+/// <param name="LockSession">Locks this session (<c>session.command</c> <c>lock</c>).</param>
 internal sealed record SessionParts(
     Func<string, CancellationToken, Task<ISessionIndicator>> ShowIndicator,
     Func<IScreenStreamer> CreateStreamer,
     Func<IReadOnlyList<IceServer>, IMediaTransport> CreateTransport,
-    IInputInjector Injector);
+    IInputInjector Injector,
+    Action LockSession);
 
 /// <summary>
 /// The helper's whole job for one session (brief §8.3): read <c>session.request</c>, show the
@@ -57,7 +59,7 @@ internal sealed partial class ScreenSession(
         LogReady(logger, sessionId, streamer.OutputSize.Width, streamer.OutputSize.Height);
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        await RunConnectedAsync(streamer, transport, new SessionControl(input, indicator, request.Technician), stop).ConfigureAwait(false);
+        await RunConnectedAsync(streamer, transport, new SessionControl(input, indicator, request.Technician, parts.LockSession, logger), stop).ConfigureAwait(false);
         return true;
     }
 
@@ -134,6 +136,9 @@ internal sealed partial class ScreenSession(
                     break;
                 case SessionControlPayload switched:
                     control.Apply(switched.Enabled);
+                    break;
+                case SessionCommandPayload { IsValid: true } command:
+                    control.Run(command);
                     break;
                 case SessionEndPayload end:
                     LogEndedByServer(logger, sessionId, end.Reason);

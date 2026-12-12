@@ -59,6 +59,21 @@ public sealed partial record InputKeyPayload(string Code, bool Pressed)
 /// <summary>Payload of <c>input.release</c>: release every key and button held for the viewer.</summary>
 public sealed record InputReleasePayload;
 
+/// <summary>
+/// Payload of <c>input.text</c>: text to type as characters ("paste as keystrokes", ADR-0012).
+/// Line breaks press Enter and tabs press Tab.
+/// </summary>
+/// <param name="Text">1 to <see cref="MaxLength"/> UTF-16 code units.</param>
+public sealed record InputTextPayload(string Text)
+{
+    /// <summary>Longest text in one message. Mirrors <c>MAX_INPUT_TEXT_LENGTH</c>.</summary>
+    public const int MaxLength = 4000;
+
+    /// <summary>The text is not empty and not longer than <see cref="MaxLength"/>.</summary>
+    [JsonIgnore]
+    public bool IsValid => Text is { Length: > 0 and <= MaxLength };
+}
+
 /// <summary>Mouse button names. Mirrors <c>MOUSE_BUTTONS</c>.</summary>
 public static class MouseButtons
 {

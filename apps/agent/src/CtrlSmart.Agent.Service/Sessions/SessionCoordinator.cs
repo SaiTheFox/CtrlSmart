@@ -14,6 +14,7 @@ namespace CtrlSmart.Agent.Service.Sessions;
 internal sealed partial class SessionCoordinator(
     IHelperLauncher launcher,
     IServerChannel server,
+    SessionCommandRunner commands,
     ILogger<SessionCoordinator> logger) : IMessageHandler, IHostedService
 {
     private readonly Lock _gate = new();
@@ -25,6 +26,7 @@ internal sealed partial class SessionCoordinator(
         Protocol.MessageTypes.SessionRequest,
         Protocol.MessageTypes.SessionEnd,
         Protocol.MessageTypes.SessionControl,
+        Protocol.MessageTypes.SessionCommand,
         Protocol.MessageTypes.SignalAnswer,
         Protocol.MessageTypes.SignalIce,
     ];
@@ -46,9 +48,18 @@ internal sealed partial class SessionCoordinator(
             return Task.CompletedTask;
         }
 
-        return envelope.Type == Protocol.MessageTypes.SessionEnd
-            ? session.EndAsync(((SessionEndPayload)message.Payload).Reason, cancellationToken)
-            : session.ForwardToHelperAsync(envelope, cancellationToken);
+        switch (message.Payload)
+        {
+            case SessionEndPayload end:
+                return session.EndAsync(end.Reason, cancellationToken);
+            case SessionCommandPayload command:
+                return commands.RunAsync(session, envelope, command, cancellationToken);
+            case SessionControlPayload control:
+                session.ControlEnabled = control.Enabled;
+                return session.ForwardToHelperAsync(envelope, cancellationToken);
+            default:
+                return session.ForwardToHelperAsync(envelope, cancellationToken);
+        }
     }
 
     /// <inheritdoc />

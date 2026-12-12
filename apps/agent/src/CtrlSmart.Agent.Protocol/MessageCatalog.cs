@@ -21,6 +21,7 @@ public static class MessageCatalog
             [MessageTypes.SessionRejected] = ProtocolJsonContext.Default.SessionRejectedPayload,
             [MessageTypes.SessionEnd] = ProtocolJsonContext.Default.SessionEndPayload,
             [MessageTypes.SessionControl] = ProtocolJsonContext.Default.SessionControlPayload,
+            [MessageTypes.SessionCommand] = ProtocolJsonContext.Default.SessionCommandPayload,
             [MessageTypes.SignalOffer] = ProtocolJsonContext.Default.SdpPayload,
             [MessageTypes.SignalAnswer] = ProtocolJsonContext.Default.SdpPayload,
             [MessageTypes.SignalIce] = ProtocolJsonContext.Default.IcePayload,
@@ -29,6 +30,7 @@ public static class MessageCatalog
             [MessageTypes.InputWheel] = ProtocolJsonContext.Default.InputWheelPayload,
             [MessageTypes.InputKey] = ProtocolJsonContext.Default.InputKeyPayload,
             [MessageTypes.InputRelease] = ProtocolJsonContext.Default.InputReleasePayload,
+            [MessageTypes.InputText] = ProtocolJsonContext.Default.InputTextPayload,
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>Every message type this agent understands.</summary>

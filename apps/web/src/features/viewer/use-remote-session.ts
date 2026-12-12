@@ -3,6 +3,7 @@ import {
   createSessionResponseSchema,
   MESSAGE_TYPES,
   type Message,
+  type SessionCommand,
 } from "@ctrlsmart/protocol";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { apiRequest } from "../../shared/api/api-client";
@@ -24,12 +25,15 @@ type OpenSession = {
   getStats: () => Promise<RTCStatsReport>;
   /** Asks the agent, through the server (which records it), to accept or ignore input. */
   setControl: (enabled: boolean) => void;
+  /** Asks the agent, through the server (which records it), to run a command (ADR-0012). */
+  sendCommand: (command: SessionCommand) => void;
 };
 
 /**
  * One remote screen session for `deviceId` (brief §9.2): owns the state machine and wires
  * the API request, the signaling client and the peer connection together. Every session starts
- * view-only; `setControl` switches remote control (ADR-0009). Leaving the page (unmount, tab
+ * view-only; `setControl` switches remote control (ADR-0009), and while it is on `sendCommand`
+ * runs Ctrl+Alt+Del, lock, sign out, restart or shut down (ADR-0012). Leaving the page (unmount, tab
  * close) ends the session.
  */
 export function useRemoteSession(deviceId: string) {
@@ -73,7 +77,21 @@ export function useRemoteSession(deviceId: string) {
     setControlState(enabled);
   }, []);
 
-  return { state, stream, inputChannel, control, setControl, disconnect, reconnect, getStats };
+  const sendCommand = useCallback((command: SessionCommand) => {
+    open.current?.sendCommand(command);
+  }, []);
+
+  return {
+    state,
+    stream,
+    inputChannel,
+    control,
+    setControl,
+    sendCommand,
+    disconnect,
+    reconnect,
+    getStats,
+  };
 }
 
 async function startSession(
@@ -152,6 +170,8 @@ function connect(
     getStats: () => peer.getStats(),
     setControl: (enabled) =>
       signaling.send({ type: MESSAGE_TYPES.sessionControl, payload: { enabled } }),
+    sendCommand: (command) =>
+      signaling.send({ type: MESSAGE_TYPES.sessionCommand, payload: { command } }),
   };
 }
 

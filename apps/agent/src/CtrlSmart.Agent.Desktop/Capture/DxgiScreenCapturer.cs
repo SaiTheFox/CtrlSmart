@@ -1,3 +1,4 @@
+using CtrlSmart.Agent.Windows.Desktops;
 using Microsoft.Extensions.Logging;
 using SharpGen.Runtime;
 using Vortice.Direct3D;
@@ -22,6 +23,7 @@ internal sealed partial class DxgiScreenCapturer : IDisposable
     private IDXGIOutputDuplication? _duplication;
     private bool _needsFirstImage = true;
     private int _invalidCallResets;
+    private string? _desktop;
 
     private DxgiScreenCapturer(ID3D11Device device, ID3D11DeviceContext context, IDXGIOutput1 output, ILogger logger)
     {
@@ -158,6 +160,16 @@ internal sealed partial class DxgiScreenCapturer : IDisposable
 
     private IDXGIOutputDuplication? TryDuplicate()
     {
+        // Duplication shows the desktop of the calling thread, so move to the one with input: the
+        // secure desktop (Ctrl+Alt+Del, UAC, lock screen) while it shows, when running as SYSTEM.
+        // A desktop switch is what made the previous duplication fail, so this follows each one.
+        var desktop = InputDesktop.AttachCurrentThread();
+        if (!string.Equals(desktop, _desktop, StringComparison.OrdinalIgnoreCase))
+        {
+            _desktop = desktop;
+            LogDesktop(_logger, desktop ?? "(input desktop not accessible)");
+        }
+
         try
         {
             var duplication = _output.DuplicateOutput(Device);
@@ -166,7 +178,7 @@ internal sealed partial class DxgiScreenCapturer : IDisposable
         }
         catch (SharpGenException exception)
         {
-            // E_ACCESSDENIED on the secure desktop (UAC, lock screen); it comes back afterwards.
+            // E_ACCESSDENIED on the secure desktop when not SYSTEM (development); it comes back afterwards.
             LogDuplicateFailed(_logger, exception.ResultCode.Code);
             return null;
         }
@@ -177,6 +189,9 @@ internal sealed partial class DxgiScreenCapturer : IDisposable
         _duplication?.Dispose();
         _duplication = null;
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Capturing the {Desktop} desktop")]
+    private static partial void LogDesktop(ILogger logger, string desktop);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Capturing {Output} on {Adapter}")]
     private static partial void LogOpened(ILogger logger, string output, string adapter);

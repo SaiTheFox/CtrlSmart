@@ -2,6 +2,7 @@ import {
   type InputButtonPayload,
   type InputKeyPayload,
   type InputMovePayload,
+  type InputTextPayload,
   type InputWheelPayload,
   type MESSAGE_TYPES,
   type MouseButton,
@@ -14,7 +15,8 @@ export type InputMessage =
   | { type: typeof MESSAGE_TYPES.inputButton; payload: InputButtonPayload }
   | { type: typeof MESSAGE_TYPES.inputWheel; payload: InputWheelPayload }
   | { type: typeof MESSAGE_TYPES.inputKey; payload: InputKeyPayload }
-  | { type: typeof MESSAGE_TYPES.inputRelease; payload: Record<string, never> };
+  | { type: typeof MESSAGE_TYPES.inputRelease; payload: Record<string, never> }
+  | { type: typeof MESSAGE_TYPES.inputText; payload: InputTextPayload };
 
 /** One data channel frame: a protocol envelope without `sessionId` (the channel is the session's). */
 export function encodeInput(message: InputMessage): string {

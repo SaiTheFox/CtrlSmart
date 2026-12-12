@@ -67,6 +67,27 @@ export const sessionControlPayloadSchema = z.object({
   enabled: z.boolean(),
 });
 
+/**
+ * What `session.command` can ask of the endpoint (ADR-0012). Each needs control to be on.
+ * `ctrl_alt_del` shows the Windows security screen; `lock`, `sign_out`, `restart` and
+ * `shut_down` act on the console session or the machine.
+ */
+export const SESSION_COMMANDS = [
+  "ctrl_alt_del",
+  "lock",
+  "sign_out",
+  "restart",
+  "shut_down",
+] as const;
+
+/**
+ * Viewer → server → agent: run one command on the endpoint. The server relays it only while
+ * control is on and audits it; the agent checks control again before acting.
+ */
+export const sessionCommandPayloadSchema = z.object({
+  command: z.enum(SESSION_COMMANDS),
+});
+
 export const sessionRequestMessageSchema = sessionEnvelopeSchema.extend({
   type: z.literal(MESSAGE_TYPES.sessionRequest),
   payload: sessionRequestPayloadSchema,
@@ -88,6 +109,10 @@ export const sessionControlMessageSchema = sessionEnvelopeSchema.extend({
   type: z.literal(MESSAGE_TYPES.sessionControl),
   payload: sessionControlPayloadSchema,
 });
+export const sessionCommandMessageSchema = sessionEnvelopeSchema.extend({
+  type: z.literal(MESSAGE_TYPES.sessionCommand),
+  payload: sessionCommandPayloadSchema,
+});
 
 export type IceServer = z.infer<typeof iceServerSchema>;
 export type Technician = z.infer<typeof technicianSchema>;
@@ -99,3 +124,6 @@ export type SessionRejectedMessage = z.infer<typeof sessionRejectedMessageSchema
 export type SessionEndMessage = z.infer<typeof sessionEndMessageSchema>;
 export type SessionControlPayload = z.infer<typeof sessionControlPayloadSchema>;
 export type SessionControlMessage = z.infer<typeof sessionControlMessageSchema>;
+export type SessionCommand = (typeof SESSION_COMMANDS)[number];
+export type SessionCommandPayload = z.infer<typeof sessionCommandPayloadSchema>;
+export type SessionCommandMessage = z.infer<typeof sessionCommandMessageSchema>;

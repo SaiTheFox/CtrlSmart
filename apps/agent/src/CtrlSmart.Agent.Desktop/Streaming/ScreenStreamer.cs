@@ -1,3 +1,4 @@
+using CtrlSmart.Agent.Windows.Desktops;
 using System.ComponentModel;
 using System.Diagnostics;
 using CtrlSmart.Agent.Desktop.Capture;
@@ -54,7 +55,14 @@ internal sealed partial class ScreenStreamer : IScreenStreamer
     /// <exception cref="NotSupportedException">No H.264 encoder is available.</exception>
     public static ScreenStreamer ForPrimaryDisplay(ILogger logger)
     {
-        var capturer = DxgiScreenCapturer.OpenPrimaryDisplay(logger);
+        DxgiScreenCapturer capturer;
+        using (var opener = new InputDesktopThread("Screen open"))
+        {
+            // On a thread of its own on the input desktop, so a session can start while the lock
+            // screen or a UAC prompt shows, without moving the caller's thread to another desktop.
+            capturer = opener.Invoke(() => DxgiScreenCapturer.OpenPrimaryDisplay(logger));
+        }
+
         IFrameConverter? converter = null;
         try
         {

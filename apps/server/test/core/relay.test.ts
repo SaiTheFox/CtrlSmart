@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { startSession } from "../../src/core/sessions/session-state";
+import { setControl, startSession } from "../../src/core/sessions/session-state";
 import { decideRelay } from "../../src/core/signaling/relay";
 import { AGENT_HELLO_PAYLOAD, message } from "../support/messages";
 
@@ -40,6 +40,25 @@ describe("decideRelay", () => {
       decideRelay({ from: "viewer", message: control, active, viewerSessionId: SESSION_ID }),
     ).toEqual({ kind: "relay", to: "agent" });
     expect(decideRelay({ from: "agent", message: control, active })).toMatchObject({
+      kind: "drop",
+    });
+  });
+
+  it("relays session.command only while control is on", () => {
+    const command = message("session.command", { command: "restart" }, SESSION_ID);
+    const input = { from: "viewer", message: command, viewerSessionId: SESSION_ID } as const;
+
+    expect(decideRelay({ ...input, active })).toMatchObject({ kind: "drop" });
+    expect(decideRelay({ ...input, active: setControl(active, false) })).toMatchObject({
+      kind: "drop",
+    });
+    expect(decideRelay({ ...input, active: setControl(active, true) })).toEqual({
+      kind: "relay",
+      to: "agent",
+    });
+    expect(
+      decideRelay({ from: "agent", message: command, active: setControl(active, true) }),
+    ).toMatchObject({
       kind: "drop",
     });
   });
